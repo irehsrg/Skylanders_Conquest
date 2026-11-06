@@ -30,8 +30,8 @@ ASkylandersHexCharacter::ASkylandersHexCharacter()
 	AbilityNames[3] = TEXT("Skull Storm");
 
 	// Mage statline: fragile, mana-rich, hits hard per shot
-	StartingMaxHealth = 90.0f;
-	HealthPerLevel = 17.0f;
+	StartingMaxHealth = 315.0f; // 3.5x pass, Nov 2026: player HP on the gods' scale
+	HealthPerLevel = 60.0f;
 	StartingMaxMana = 130.0f;
 	ManaPerLevel = 22.0f;
 	StartingManaRegen = 6.5f;

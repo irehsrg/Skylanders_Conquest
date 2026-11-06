@@ -574,7 +574,7 @@ void USkylandersShopWidget::UpdateInventory()
 				}
 
 				SellButtons[i]->SetVisibility(
-					OwnerCharacter->bIsInSpawnArea ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+					OwnerCharacter->CanShopNow() ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 			}
 		}
 		else
@@ -603,7 +603,12 @@ void USkylandersShopWidget::UpdateHeader()
 
 	if (SpawnAreaText)
 	{
-		if (OwnerCharacter->bIsInSpawnArea)
+		if (OwnerCharacter->CurrentHealth <= 0.0f)
+		{
+			SpawnAreaText->SetText(FText::FromString(TEXT("DEAD · SHOP WHILE YOU WAIT")));
+			SpawnAreaText->SetColorAndOpacity(FSlateColor(ShopInSpawn));
+		}
+		else if (OwnerCharacter->bIsInSpawnArea)
 		{
 			SpawnAreaText->SetText(FText::FromString(TEXT("IN SPAWN · READY TO BUY")));
 			SpawnAreaText->SetColorAndOpacity(FSlateColor(ShopInSpawn));
@@ -638,7 +643,7 @@ void USkylandersShopWidget::UpdateBuyButtons()
 		if (!ItemBuyButtons[i]) continue;
 
 		bool bCanAfford = (OwnerCharacter->Coins >= AllItems[i].Cost);
-		bool bInSpawn = OwnerCharacter->bIsInSpawnArea;
+		bool bInSpawn = OwnerCharacter->CanShopNow();
 		bool bEnabled = bCanAfford && bInSpawn && !bInventoryFull;
 
 		ItemBuyButtons[i]->SetIsEnabled(bEnabled);

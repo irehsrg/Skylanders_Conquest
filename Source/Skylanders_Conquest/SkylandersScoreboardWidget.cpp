@@ -11,6 +11,7 @@
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/SizeBox.h"
+#include "Components/SizeBoxSlot.h"
 #include "Blueprint/WidgetTree.h"
 #include "Kismet/GameplayStatics.h"
 #include "SkylandersActorRegistry.h"
@@ -27,8 +28,11 @@ static const FLinearColor ScoreboardRedRow(0.35f, 0.10f, 0.10f, 0.85f);
 static const FLinearColor ScoreboardBlueLabel(0.45f, 0.65f, 1.0f, 1.0f);
 static const FLinearColor ScoreboardRedLabel(1.0f, 0.45f, 0.4f, 1.0f);
 
-// Item names are cut to this many characters each so six fit on one line
-static const int32 ScoreboardItemNameChars = 12;
+// Item tiles: six fixed squares per row so a full build can never push past
+// the panel edge, whatever the item names are
+static const int32 ScoreboardItemSlots = 6;
+static const float ScoreboardItemTileW = 46.0f;
+static const float ScoreboardItemTileH = 20.0f;
 
 static UTextBlock* AddScoreboardCell(UWidgetTree* Tree, UHorizontalBox* Row, int32 Column, const FString& Str,
 	int32 FontSize, FLinearColor Color)
@@ -49,18 +53,23 @@ static UTextBlock* AddScoreboardCell(UWidgetTree* Tree, UHorizontalBox* Row, int
 	return TB;
 }
 
-static FString ScoreboardItemList(const TArray<int32>& Inventory)
+// "Blade of the Phoenix" -> "BotP"-style initials, single words -> first 4
+// letters. Short enough for a 46 px tile at font 9.
+static FString ScoreboardItemAbbrev(const FString& Name)
 {
-	FString Out;
-	for (int32 ItemID : Inventory)
+	TArray<FString> Words;
+	Name.ParseIntoArrayWS(Words);
+	if (Words.Num() <= 1)
 	{
-		if (ItemID <= 0) continue;
-		const FSkylandersItemData* Item = USkylandersItemCatalog::FindItem(ItemID);
-		if (!Item) continue;
-		if (!Out.IsEmpty()) Out += TEXT(", ");
-		Out += Item->ItemName.Left(ScoreboardItemNameChars);
+		return Name.Left(4);
 	}
-	return Out.IsEmpty() ? FString(TEXT("---")) : Out;
+	FString Out;
+	for (const FString& W : Words)
+	{
+		if (W.Len() > 0 && FChar::IsAlnum(W[0])) Out.AppendChar(W[0]);
+		if (Out.Len() >= 4) break;
+	}
+	return Out;
 }
 
 void USkylandersScoreboardWidget::NativeOnInitialized()
@@ -142,7 +151,40 @@ USkylandersScoreboardWidget::FRow USkylandersScoreboardWidget::MakeRow(UVertical
 	Row.KDA = AddScoreboardCell(WidgetTree, Cells, 2, TEXT(""), 12, SkylandersUI::White);
 	Row.CS = AddScoreboardCell(WidgetTree, Cells, 3, TEXT(""), 12, SkylandersUI::White);
 	Row.Gold = AddScoreboardCell(WidgetTree, Cells, 4, TEXT(""), 12, SkylandersUI::White);
-	Row.Items = AddScoreboardCell(WidgetTree, Cells, 5, TEXT(""), 10, SkylandersUI::Dim);
+
+	// Items: a fill cell holding six fixed tiles, left-aligned and clipped
+	UHorizontalBox* Tiles = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+	Tiles->SetClipping(EWidgetClipping::ClipToBounds);
+	for (int32 i = 0; i < ScoreboardItemSlots; i++)
+	{
+		UBorder* Tile = SkylandersUI::MakePanel(WidgetTree, NAME_None, FLinearColor(0.0f, 0.0f, 0.0f, 0.35f), 3.0f,
+			SkylandersUI::PanelOutline, 1.0f, FMargin(1.0f, 0.0f));
+		UTextBlock* Label = SkylandersUI::MakeText(WidgetTree, NAME_None, TEXT(""), 9, SkylandersUI::Dim);
+		Label->SetClipping(EWidgetClipping::ClipToBounds);
+		Tile->SetHorizontalAlignment(HAlign_Center);
+		Tile->SetVerticalAlignment(VAlign_Center);
+		Tile->AddChild(Label);
+
+		USizeBox* TileSize = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+		TileSize->SetWidthOverride(ScoreboardItemTileW);
+		TileSize->SetHeightOverride(ScoreboardItemTileH);
+		TileSize->AddChild(Tile);
+
+		UHorizontalBoxSlot* TileSlot = Tiles->AddChildToHorizontalBox(TileSize);
+		TileSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+		TileSlot->SetVerticalAlignment(VAlign_Center);
+		TileSlot->SetPadding(FMargin(0.0f, 0.0f, 3.0f, 0.0f));
+		Row.ItemTiles.Add(Tile);
+		Row.ItemLabels.Add(Label);
+	}
+	UHorizontalBoxSlot* ItemsSlot = Cells->AddChildToHorizontalBox(Tiles);
+	FSlateChildSize ItemsSize(ESlateSizeRule::Fill);
+	ItemsSize.Value = ScoreboardColumnFill[5];
+	ItemsSlot->SetSize(ItemsSize);
+	ItemsSlot->SetVerticalAlignment(VAlign_Center);
+	ItemsSlot->SetPadding(FMargin(4.0f, 0.0f));
+
+	Row.Background->SetClipping(EWidgetClipping::ClipToBounds);
 	Row.Background->AddChild(Cells);
 
 	UVerticalBoxSlot* RowSlot = Box->AddChildToVerticalBox(Row.Background);
@@ -151,7 +193,7 @@ USkylandersScoreboardWidget::FRow USkylandersScoreboardWidget::MakeRow(UVertical
 	return Row;
 }
 
-void USkylandersScoreboardWidget::ShowLines(UVerticalBox* Box, TArray<FRow>& Rows, const TArray<FHeroLine>& Lines, const FLinearColor& RowColor)
+void USkylandersScoreboardWidget::ShowLines(UVerticalBox* Box, TArray<FRow>& Rows, const TArray<FHeroLine>& Lines, const FLinearColor& RowColor, bool bUpdateGold)
 {
 	if (!Box) return;
 	while (Rows.Num() < Lines.Num())
@@ -179,13 +221,23 @@ void USkylandersScoreboardWidget::ShowLines(UVerticalBox* Box, TArray<FRow>& Row
 		Row.Level->SetText(FText::AsNumber(L.Level));
 		Row.KDA->SetText(FText::FromString(FString::Printf(TEXT("%d / %d / %d"), L.Kills, L.Deaths, L.Assists)));
 		Row.CS->SetText(FText::AsNumber(L.CS));
-		Row.Gold->SetText(FText::AsNumber(L.Gold));
-		Row.Items->SetText(FText::FromString(L.Items));
+		if (bUpdateGold || Row.Gold->GetText().IsEmpty())
+		{
+			Row.Gold->SetText(FText::AsNumber(L.Gold));
+		}
+		for (int32 s = 0; s < Row.ItemLabels.Num(); s++)
+		{
+			const FSkylandersItemData* Item = Row.ItemLabels.IsValidIndex(s) && L.Items.IsValidIndex(s)
+				? USkylandersItemCatalog::FindItem(L.Items[s]) : nullptr;
+			Row.ItemLabels[s]->SetText(FText::FromString(Item ? ScoreboardItemAbbrev(Item->ItemName) : FString()));
+			Row.ItemLabels[s]->SetToolTipText(FText::FromString(Item ? Item->ItemName : FString()));
+			Row.ItemLabels[s]->SetColorAndOpacity(FSlateColor(L.bIsPlayer ? SkylandersUI::Gold : SkylandersUI::White));
+			Row.ItemTiles[s]->SetRenderOpacity(Item ? 1.0f : 0.35f);
+		}
 		for (UTextBlock* TB : { Row.Name, Row.Level, Row.KDA, Row.CS, Row.Gold })
 		{
 			TB->SetColorAndOpacity(FSlateColor(TextColor));
 		}
-		Row.Items->SetColorAndOpacity(FSlateColor(L.bIsPlayer ? SkylandersUI::Gold : SkylandersUI::Dim));
 	}
 }
 
@@ -215,7 +267,7 @@ void USkylandersScoreboardWidget::Refresh()
 		L.Assists = Player->Assists;
 		L.CS = Player->CreepScore;
 		L.Gold = Player->Coins;
-		L.Items = ScoreboardItemList(Player->Inventory);
+		for (int32 ItemID : Player->Inventory) if (ItemID > 0) L.Items.Add(ItemID);
 		L.bDead = Player->CurrentHealth <= 0.0f;
 		L.bIsPlayer = true;
 	}
@@ -235,12 +287,14 @@ void USkylandersScoreboardWidget::Refresh()
 		L.Assists = God->Assists;
 		L.CS = God->CreepScore;
 		L.Gold = God->Gold;
-		L.Items = ScoreboardItemList(God->Inventory);
+		for (int32 ItemID : God->Inventory) if (ItemID > 0) L.Items.Add(ItemID);
 		L.bDead = God->CurrentState == EGodAIState::Dead;
 	}
 
-	ShowLines(BlueBox, BlueRows, Blue, ScoreboardBlueRow);
-	ShowLines(RedBox, RedRows, Red, ScoreboardRedRow);
+	const bool bUpdateGold = SinceGold >= GoldInterval;
+	if (bUpdateGold) SinceGold = 0.0f;
+	ShowLines(BlueBox, BlueRows, Blue, ScoreboardBlueRow, bUpdateGold);
+	ShowLines(RedBox, RedRows, Red, ScoreboardRedRow, bUpdateGold);
 }
 
 void USkylandersScoreboardWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
@@ -251,8 +305,10 @@ void USkylandersScoreboardWidget::NativeTick(const FGeometry& MyGeometry, float 
 	{
 		// Next time Tab opens the board, refresh on the first visible frame
 		SinceRefresh = RefreshInterval;
+		SinceGold = GoldInterval;
 		return;
 	}
+	SinceGold += InDeltaTime;
 
 	// 4 Hz is plenty for K/D/A and gold, and keeps a held Tab from rebuilding
 	// every row's text every frame

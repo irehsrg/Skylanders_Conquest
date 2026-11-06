@@ -146,6 +146,9 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Shop")
 	bool bIsInSpawnArea;
 
+	/** Buying and selling are allowed in spawn or while dead (SMITE rules). */
+	bool CanShopNow() const { return bIsInSpawnArea || CurrentHealth <= 0.0f; }
+
 	// Whether shop UI is open
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Shop")
 	bool bIsShopOpen;

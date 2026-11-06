@@ -35,7 +35,10 @@ private:
 		UTextBlock* KDA = nullptr;
 		UTextBlock* CS = nullptr;
 		UTextBlock* Gold = nullptr;
-		UTextBlock* Items = nullptr;
+		// Fixed-size item tiles (abbreviations today; an icon can replace the
+		// text later without touching the layout)
+		TArray<UBorder*> ItemTiles;
+		TArray<UTextBlock*> ItemLabels;
 	};
 
 	// What a row displays; gathered from the player or a god
@@ -43,7 +46,7 @@ private:
 	{
 		FString Name;
 		int32 Level = 0, Kills = 0, Deaths = 0, Assists = 0, CS = 0, Gold = 0;
-		FString Items;
+		TArray<int32> Items;
 		bool bDead = false;
 		bool bIsPlayer = false;
 	};
@@ -51,7 +54,8 @@ private:
 	void Refresh();
 
 	// Grows Rows to Count (new rows go into Box), fills the first Count, collapses the rest
-	void ShowLines(UVerticalBox* Box, TArray<FRow>& Rows, const TArray<FHeroLine>& Lines, const FLinearColor& RowColor);
+	// bUpdateGold: the gold column only changes every GoldInterval seconds
+	void ShowLines(UVerticalBox* Box, TArray<FRow>& Rows, const TArray<FHeroLine>& Lines, const FLinearColor& RowColor, bool bUpdateGold);
 	FRow MakeRow(UVerticalBox* Box);
 
 	UPROPERTY() UTextBlock* GameTimeText;
@@ -64,4 +68,9 @@ private:
 	// Seconds since the last refresh; starts "due" so the first show is immediate
 	float SinceRefresh = 1.0f;
 	static constexpr float RefreshInterval = 0.25f;
+
+	// Gold counts tick up every second from passive income; refreshing them at
+	// 4 Hz made the column flicker. They update on open and then every 5 s.
+	float SinceGold = 100.0f;
+	static constexpr float GoldInterval = 5.0f;
 };

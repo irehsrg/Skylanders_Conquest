@@ -762,8 +762,11 @@ void ASkylandersEnemyGod::ApplyGodModel()
 	if (GodModel.IsEmpty() || !GetMesh()) return; // keep the placeholder cylinder
 
 	// Per-character model table. Scale normalises each rip to roughly the god
-	// capsule height; MeshZ = -50 - (meshBottomZ * Scale) puts the model's feet on
-	// the capsule bottom (pivots sit at the model centre, and differ per rip).
+	// capsule height. The ripped animations put the feet at the skeleton origin
+	// (frame-0 bone poses, measured 2026-11-06: lowest bone Z 0-3 for every
+	// drive_idle), so MeshZ is the capsule bottom (-50) for all of them. The old
+	// values came from the bind-pose bounds, which are centred on the origin,
+	// and floated every god about half a capsule above its team ring.
 	struct FGodModelDef
 	{
 		const TCHAR* Key;
@@ -776,13 +779,13 @@ void ASkylandersEnemyGod::ApplyGodModel()
 	static const FGodModelDef Models[] =
 	{
 		// Key           Folder         Idle                        Run           Scale  MeshZ
-		{ TEXT("Spyro"),      TEXT("Spyro"),      TEXT("drive_modswap_pose01"), TEXT("drive_run"), 0.52f,   5.2f }, // no drive_idle in the rip
-		{ TEXT("StealthElf"), TEXT("StealthElf"), TEXT("drive_idle"),           TEXT("drive_run"), 1.20f,   3.5f },
-		{ TEXT("KaosSensei"), TEXT("KaosSensei"), TEXT("drive_idle"),           TEXT("drive_run"), 0.78f,   4.9f },
-		{ TEXT("ChompyMage"), TEXT("ChompyMage"), TEXT("drive_idle"),           TEXT("drive_run"), 0.53f,  -6.6f },
-		{ TEXT("Cynder"),     TEXT("Cynder"),     TEXT("drive_idle"),           TEXT("drive_run"), 0.53f,   5.1f },
-		{ TEXT("Hex"),        TEXT("Hex"),        TEXT("drive_idle"),           TEXT("drive_run"), 1.00f,  -2.7f },
-		{ TEXT("TreeRex"),    TEXT("TreeRex"),    TEXT("sequoiastampede_outwall"), TEXT("photosynthesiscannon_hold"), 0.55f, 78.8f },
+		{ TEXT("Spyro"),      TEXT("Spyro"),      TEXT("drive_modswap_pose01"), TEXT("drive_run"), 0.52f, -50.0f }, // no drive_idle in the rip
+		{ TEXT("StealthElf"), TEXT("StealthElf"), TEXT("drive_idle"),           TEXT("drive_run"), 1.20f, -50.0f },
+		{ TEXT("KaosSensei"), TEXT("KaosSensei"), TEXT("drive_idle"),           TEXT("drive_run"), 0.78f, -50.0f },
+		{ TEXT("ChompyMage"), TEXT("ChompyMage"), TEXT("drive_idle"),           TEXT("drive_run"), 0.53f, -50.0f },
+		{ TEXT("Cynder"),     TEXT("Cynder"),     TEXT("drive_idle"),           TEXT("drive_run"), 0.53f, -50.0f },
+		{ TEXT("Hex"),        TEXT("Hex"),        TEXT("drive_idle"),           TEXT("drive_run"), 1.00f, -50.0f },
+		{ TEXT("TreeRex"),    TEXT("TreeRex"),    TEXT("sequoiastampede_outwall"), TEXT("photosynthesiscannon_hold"), 0.55f, -50.0f },
 	};
 
 	const FGodModelDef* Def = nullptr;

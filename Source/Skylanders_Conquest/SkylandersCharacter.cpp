@@ -191,7 +191,9 @@ ASkylandersCharacter::ASkylandersCharacter()
 	AbilityNames[3] = TEXT("Yamato Cannon");
 
 	// Starting stats (applied in BeginPlay; subclasses set their own)
-	StartingMaxHealth = 100.0f;
+	// HP is on the AI gods' scale (600 at level 1): a god ability (~80) is
+	// 15-20% of the bar, so a kill takes several abilities, as in SMITE.
+	StartingMaxHealth = 350.0f;
 	StartingMaxMana = 100.0f;
 	StartingManaRegen = 5.0f;
 	StartingBasePower = 20.0f;
@@ -216,7 +218,7 @@ ASkylandersCharacter::ASkylandersCharacter()
 	MaxLevel = 20;
 
 	// Stat growth per level
-	HealthPerLevel = 20.0f;
+	HealthPerLevel = 70.0f;
 	ManaPerLevel = 15.0f;
 	ManaRegenPerLevel = 0.5f;
 
@@ -348,7 +350,7 @@ ASkylandersCharacter::ASkylandersCharacter()
 
 	// Base stats
 	BasePower = 20.0f; // Base auto attack damage, scales with level
-	HealthRegenRate = 1.6f; // ~HP8/s baseline (SMITE-like HP5 ≈ 8); boosted near fountain
+	HealthRegenRate = 5.0f; // ~1% of max HP per second, matching the gods' out-of-base regen
 
 	// Animation references (set in Blueprint Class Defaults after importing)
 	IdleLocomotionAnim = nullptr;
@@ -1242,6 +1244,7 @@ void ASkylandersCharacter::Move(const FInputActionValue& Value)
 {
 	FVector2D MovementVector = Value.Get<FVector2D>();
 
+	if (CurrentHealth <= 0.0f) return; // dead: input stays live for the shop only
 	if (Controller != nullptr)
 	{
 		const FRotator Rotation = Controller->GetControlRotation();
@@ -1279,6 +1282,7 @@ void ASkylandersCharacter::Look(const FInputActionValue& Value)
 
 void ASkylandersCharacter::Fire(const FInputActionValue& Value)
 {
+	if (CurrentHealth <= 0.0f) return;
 	FireProjectile();
 }
 

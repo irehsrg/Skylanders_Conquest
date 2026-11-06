@@ -108,6 +108,18 @@ private:
 	bool bShopProbeOpened = false;
 	bool bShopProbeClosed = false;
 
+	// Grounding probe: at GroundProbeAt s, logs the gap between each hero's,
+	// camp's and two minions' lowest animated bone and the floor under them
+	// ("[Smoke] ground ..."); a hero more than 25 units off fails the run.
+	// bHeroes: player + gods at GroundProbeAt (still in spawn, so grounded);
+	// otherwise minions + camps at GroundProbeNpcAt (first wave is out).
+	void ProbeGrounding(UWorld* World, bool bHeroes);
+	static constexpr float GroundProbeAt = 3.0f;
+	static constexpr float GroundProbeNpcAt = 40.0f;
+	bool bGroundProbeDone = false;
+	bool bGroundProbeNpcDone = false;
+	TArray<FString> GroundFailures;
+
 	// Which kit the player pawn is running (logged once at match start and
 	// written to the report, so a run proves which character it exercised)
 	FString CharacterName;

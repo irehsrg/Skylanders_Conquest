@@ -123,17 +123,20 @@ void ASkylandersBuffCamp::BeginPlay()
 	HomeLocation = GetActorLocation();
 
 	// Swap the placeholder sphere for a real animated Skylanders monster. Camps
-	// are spawned at Z=75, so ground sits at -75 relative to the actor:
-	// MeshZ = -75 - bottomZ*Scale puts the monster's feet on the deck.
+	// are spawned at Z=75, so ground sits at -75 relative to the actor. The
+	// animations put the feet at the skeleton origin (frame-0 bone poses,
+	// 2026-11-06), so every monster's origin goes on the deck. Exceptions in
+	// the anims themselves: Golden Queen's idle hovers ~47 (she floats), and
+	// Grave Clobberer's drive_idle starts mid-hop ~188 up and wants another idle.
 	if (!CampModel.IsEmpty() && CampMesh)
 	{
 		struct FCampModelDef { const TCHAR* Key; float Scale; float MeshZ; };
 		static const FCampModelDef Defs[] =
 		{
-			{ TEXT("Shaman"),         1.00f,  5.5f },
-			{ TEXT("GoldenQueen"),    1.00f, 44.9f },
-			{ TEXT("BadJuju"),        1.00f, 25.9f },
-			{ TEXT("GraveClobberer"), 0.70f, 51.6f },
+			{ TEXT("Shaman"),         1.00f, -75.0f },
+			{ TEXT("GoldenQueen"),    1.00f, -75.0f },
+			{ TEXT("BadJuju"),        1.00f, -75.0f },
+			{ TEXT("GraveClobberer"), 0.70f, -75.0f },
 		};
 
 		const FCampModelDef* Def = nullptr;

@@ -175,8 +175,8 @@ void ASkylandersCharacter::CloseShop()
 
 bool ASkylandersCharacter::BuyItem(int32 ItemID)
 {
-	// Must be in spawn area to buy
-	if (!bIsInSpawnArea)
+	// Must be in spawn (or dead) to buy
+	if (!CanShopNow())
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Cannot buy items outside spawn area!"));
 		USkylandersKillFeedWidget::Post(this, TEXT("Must be in spawn area to buy!"), FLinearColor(1.0f, 0.4f, 0.35f));
@@ -242,8 +242,8 @@ bool ASkylandersCharacter::BuyItem(int32 ItemID)
 
 bool ASkylandersCharacter::SellItem(int32 SlotIndex)
 {
-	// Must be in spawn area to sell
-	if (!bIsInSpawnArea)
+	// Must be in spawn (or dead) to sell
+	if (!CanShopNow())
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Cannot sell items outside spawn area!"));
 		USkylandersKillFeedWidget::Post(this, TEXT("Must be in spawn area to sell!"), FLinearColor(1.0f, 0.4f, 0.35f));

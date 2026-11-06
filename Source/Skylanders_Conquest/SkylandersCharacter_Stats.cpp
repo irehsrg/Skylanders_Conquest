@@ -127,11 +127,11 @@ void ASkylandersCharacter::TakeDamage_Custom(float DamageAmount, AActor* DamageC
 
 	float EffectiveMaxHP = MaxHealth + ItemBonusStats.MaxHealth;
 	CurrentHealth = FMath::Clamp(CurrentHealth - FinalDamage, 0.0f, EffectiveMaxHP);
-	USkylandersHitFlashComponent::Flash(this, FLinearColor(3.0f, 0.6f, 0.5f, 1.0f));
+	USkylandersHitFlashComponent::Flash(this, FLinearColor(7.0f, 1.2f, 1.0f, 1.0f));
 	SKY_COUNT("player_damage");
 	// Shake scales with the share of max HP lost: a quarter of the bar is a full light shake.
 	USkylandersCameraShakeLibrary::Shake(this, false,
-		FMath::Clamp(EffectiveMaxHP > 0.0f ? FinalDamage / EffectiveMaxHP * 4.0f : 1.0f, 0.3f, 1.0f));
+		FMath::Clamp(EffectiveMaxHP > 0.0f ? FinalDamage / EffectiveMaxHP * 4.0f : 1.0f, 0.35f, 1.0f));
 
 	// Spawn red damage number above player
 	FVector NumberLoc = GetActorLocation() + FVector(0.0f, 0.0f, 80.0f);
@@ -318,7 +318,7 @@ void ASkylandersCharacter::Die()
 		{
 			KillerGod->Kills++;
 			KillerGod->Gold += Bounty;
-			USkylandersKillFeedWidget::Post(this, FString::Printf(TEXT("%s slew you"), *KillerGod->GodName),
+			USkylandersKillFeedWidget::Post(this, FString::Printf(TEXT("You were slain by %s"), *KillerGod->GodName),
 				FLinearColor(1.0f, 0.4f, 0.35f));
 		}
 		else
@@ -357,12 +357,9 @@ void ASkylandersCharacter::Die()
 	bChargingYamato = false;
 	bMachineGunActive = false;
 
-	// Close UI that would be stuck open while input is disabled
-	CloseShop();
-	HideScoreboard();
-
-	// Disable input and movement
-	DisableInput(Cast<APlayerController>(GetController()));
+	// Input stays on while dead so the shop (B), skill points (F1-F4), the
+	// scoreboard and the pause menu keep working; movement, autos, abilities
+	// and recall each refuse while CurrentHealth <= 0.
 	GetCharacterMovement()->DisableMovement();
 
 	// Respawn time scales with level and match length (SMITE-like): 5s base
@@ -448,9 +445,8 @@ void ASkylandersCharacter::Respawn()
 		PC->SetViewTargetWithBlend(this, 0.3f);
 	}
 
-	// Re-enable movement and input
+	// Re-enable movement (input was never disabled)
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-	EnableInput(PC);
 
 	UpdateHUD();
 	FlushHUD();

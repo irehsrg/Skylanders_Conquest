@@ -183,14 +183,16 @@ void ASkylandersMinion::BeginPlay()
 	// rip's "S6xx_" prefix marks Imaginators Senseis (playable), so ArcherGoat
 	// (S618) and ArcherRobot (S625) are off the table for the same reason.
 	// CrockWarrior = armoured croc grunt (melee), Scorpion = venom-stinger beast
-	// (ranged). Scale normalises the rip to ~70uu; MeshZ = -30 (capsule bottom)
-	// - bottomZ*Scale puts feet on the deck.
+	// (ranged). Scale normalises the rip to ~70uu. The animations put the feet
+	// at the skeleton origin (frame-0 bone poses, 2026-11-06), so the mesh
+	// origin sits on the capsule bottom; the old bind-pose-bounds offset
+	// floated both minions ~35 units.
 	if (USkeletalMeshComponent* MeshComp = GetMesh())
 	{
 		const bool bRanged = (MinionType == EMinionType::Ranged);
 		const TCHAR* Folder = bRanged ? TEXT("Scorpion") : TEXT("CrockWarrior");
 		const float Scale   = bRanged ? 0.403f : 0.207f;
-		const float MeshZ   = bRanged ? 5.0f : 5.1f;
+		const float MeshZ   = -30.0f;
 
 		const FString MeshPath = FString::Printf(TEXT("/Game/Characters/%s/Models/%s"), Folder, Folder);
 		if (USkeletalMesh* SkelMesh = LoadObject<USkeletalMesh>(nullptr, *MeshPath))

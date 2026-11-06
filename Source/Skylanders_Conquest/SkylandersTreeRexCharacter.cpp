@@ -32,8 +32,8 @@ ASkylandersTreeRexCharacter::ASkylandersTreeRexCharacter()
 	AbilityNames[3] = TEXT("Titan's Wrath");
 
 	// Tank statline: huge health pool, modest damage and mana
-	StartingMaxHealth = 165.0f;
-	HealthPerLevel = 34.0f;
+	StartingMaxHealth = 575.0f; // 3.5x pass, Nov 2026: player HP on the gods' scale
+	HealthPerLevel = 120.0f;
 	StartingMaxMana = 80.0f;
 	ManaPerLevel = 12.0f;
 	StartingManaRegen = 4.5f;
@@ -88,7 +88,8 @@ ASkylandersTreeRexCharacter::ASkylandersTreeRexCharacter()
 	// height, and the mesh dropped so the anim ground plane hits the capsule
 	// bottom. Still roughly double Trigger Happy — reads as the giant he is.
 	GetCapsuleComponent()->SetCapsuleSize(60.0f, 80.0f);
-	GetMesh()->SetRelativeLocation(FVector(0.0f, 0.0f, -80.0f));
+	// Soles measured ~20 above the capsule bottom at -80 (smoke ground probe, verts)
+	GetMesh()->SetRelativeLocation(FVector(0.0f, 0.0f, -100.0f));
 	GetMesh()->SetRelativeRotation(FRotator(0.0f, 0.0f, 0.0f)); // Interchange meshes face +X already
 	GetMesh()->SetRelativeScale3D(FVector(1.0f));
 

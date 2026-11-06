@@ -577,6 +577,7 @@ static float GetAbilityCooldownByIndex(const ASkylandersCharacter* C, int32 i)
 void ASkylandersCharacter::OnAbilityPressed(int32 Index)
 {
 	if (Index < 0 || Index > 3) return;
+	if (CurrentHealth <= 0.0f) return;
 
 	// Non-ground abilities cast instantly on press (unchanged behavior)
 	if (!bAbilityUsesGroundAim[Index])
@@ -602,6 +603,7 @@ void ASkylandersCharacter::OnAbilityPressed(int32 Index)
 void ASkylandersCharacter::OnAbilityReleased(int32 Index)
 {
 	if (Index < 0 || Index > 3) return;
+	if (CurrentHealth <= 0.0f) return;
 
 	// Fire the aimed ability at the current targeter position on release
 	if (AimingAbilityIndex == Index)

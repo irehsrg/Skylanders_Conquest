@@ -448,10 +448,12 @@ void ASkylandersMapBuilder::BuildMap()
 		}
 	};
 
-	// Red team (enemies) near the red base (+X)
-	SpawnGod(FVector(7500, 0, 100), ETowerTeam::Enemy, TEXT("Kaos"), TEXT("KaosSensei"), EGodBuildArchetype::Assassin);
-	SpawnGod(FVector(8000, 700, 100), ETowerTeam::Enemy, TEXT("Cynder"), TEXT("Cynder"), EGodBuildArchetype::Tank);
-	SpawnGod(FVector(8000, -700, 100), ETowerTeam::Enemy, TEXT("Chompy Mage"), TEXT("ChompyMage"), EGodBuildArchetype::Bruiser);
+	// Every god starts (and so respawns and retreats, via BasePosition) inside
+	// its team's 500-unit spawn circle at X = +/-11500, around the centre
+	// crystal. Red mirrors blue: the player stands at (-11300, 0).
+	SpawnGod(FVector(11300, 0, 100), ETowerTeam::Enemy, TEXT("Kaos"), TEXT("KaosSensei"), EGodBuildArchetype::Assassin);
+	SpawnGod(FVector(11600, 300, 100), ETowerTeam::Enemy, TEXT("Cynder"), TEXT("Cynder"), EGodBuildArchetype::Tank);
+	SpawnGod(FVector(11600, -300, 100), ETowerTeam::Enemy, TEXT("Chompy Mage"), TEXT("ChompyMage"), EGodBuildArchetype::Bruiser);
 
 	// Blue team (AI allies) near the blue base (-X), fighting alongside the player.
 	// The two allies come from a pool in priority order, skipping whichever god
@@ -477,7 +479,7 @@ void ASkylandersMapBuilder::BuildMap()
 	{
 		PlayerPick = GI->SelectedCharacterID;
 	}
-	const FVector AllySpawns[] = { FVector(-8000, 700, 100), FVector(-8000, -700, 100) };
+	const FVector AllySpawns[] = { FVector(-11600, 300, 100), FVector(-11600, -300, 100) };
 	int32 AlliesSpawned = 0;
 	for (const FAllyPick& Pick : AllyPool)
 	{
