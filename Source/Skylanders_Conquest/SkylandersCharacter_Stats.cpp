@@ -153,7 +153,27 @@ void ASkylandersCharacter::TakeDamage_Custom(float DamageAmount, AActor* DamageC
 	else
 	{
 		// Play hit reaction animation (only if still alive)
-		PlayAnimOnSlot(HitReactAnim, 1.5f, 0.05f, 0.15f);
+		USkylandersSimpleAnimInstance* Simple = Cast<USkylandersSimpleAnimInstance>(GetMesh()->GetAnimInstance());
+		if (!Simple)
+		{
+			// Trigger Happy: real AnimBP, montage slot
+			PlayAnimOnSlot(HitReactAnim, 1.5f, 0.05f, 0.15f);
+		}
+		else if (HitReactAnim)
+		{
+			// Code-driven characters flinch on the upper-body layer so the legs
+			// keep running. At most one flinch per 0.6s (minion waves and DoTs
+			// would otherwise restart it every tick), never over an ability /
+			// death clip, and never over a basic attack that is mid-swing.
+			const float Now = GetWorld()->GetTimeSeconds();
+			UAnimSequenceBase* UpperAnim = Simple->GetUpperBodyAnim();
+			const bool bAttackMidSwing = UpperAnim != nullptr && UpperAnim != HitReactAnim;
+			if (Now - LastHitReactTime >= 0.6f && !Simple->IsFullBodyAnimPlaying() && !bAttackMidSwing)
+			{
+				LastHitReactTime = Now;
+				Simple->PlayUpperBodyAnim(HitReactAnim, 1.5f);
+			}
+		}
 	}
 }
 
@@ -279,7 +299,7 @@ void ASkylandersCharacter::LevelUp()
 	}
 
 	USkylandersKillFeedWidget::Post(this,
-		FString::Printf(TEXT("Level %d! %d skill point%s (F1-F4)"), PlayerLevel, AbilityPoints, AbilityPoints == 1 ? TEXT("") : TEXT("s")),
+		FString::Printf(TEXT("Level %d! %d skill point%s (Alt+1-4 or F1-F4)"), PlayerLevel, AbilityPoints, AbilityPoints == 1 ? TEXT("") : TEXT("s")),
 		FLinearColor(1.0f, 0.85f, 0.2f));
 
 	UpdateHUD();
@@ -436,6 +456,7 @@ void ASkylandersCharacter::Respawn()
 	if (USkylandersSimpleAnimInstance* Simple = Cast<USkylandersSimpleAnimInstance>(GetMesh()->GetAnimInstance()))
 	{
 		Simple->StopFullBodyAnim();
+		Simple->StopUpperBodyAnim();
 	}
 
 	// Restore camera to self

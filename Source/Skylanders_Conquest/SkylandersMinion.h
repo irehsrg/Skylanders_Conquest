@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "SkylandersTower.h"
+#include "SkylandersCombatAnims.h"
 #include "SkylandersMinion.generated.h"
 
 class UWidgetComponent;
@@ -94,6 +95,10 @@ public:
 	FVector GetLaneGoal();
 
 	bool bDead;
+
+	// Attack / hit / death clips for the real model
+	UPROPERTY(Transient)
+	FSkylandersCombatAnims CombatAnims;
 	float AttackTimer;
 
 	UPROPERTY()

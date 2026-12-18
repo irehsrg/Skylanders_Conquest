@@ -161,6 +161,7 @@ void ASkylandersBuffCamp::BeginPlay()
 					Simple->RunAnim = LoadObject<UAnimSequenceBase>(nullptr,
 						*FString::Printf(TEXT("/Game/Characters/%s/Animations/drive_run"), Def->Key));
 				}
+				CombatAnims.Load(Def->Key);
 				// Hide the sphere but keep it collidable (it owns the damage volume)
 				BodyMesh->SetVisibility(false);
 			}
@@ -364,6 +365,7 @@ void ASkylandersBuffCamp::UpdateAI(float DeltaTime)
 			{
 				PlayerTarget->TakeDamage_Custom(AttackDamage, this);
 				AttackTimer = AttackCooldown;
+				CombatAnims.PlayAttack(CampMesh);
 
 				// Debug attack line (orange)
 				DrawDebugLine(
@@ -384,6 +386,7 @@ void ASkylandersBuffCamp::UpdateAI(float DeltaTime)
 				// AI gods jungle too; the camp fights back the same way
 				GodTarget->TakeDamage_Custom(AttackDamage, this);
 				AttackTimer = AttackCooldown;
+				CombatAnims.PlayAttack(CampMesh);
 			}
 		}
 	}
@@ -455,6 +458,7 @@ void ASkylandersBuffCamp::TakeDamage_Custom(float DamageAmount, AActor* DamageCa
 
 	CurrentHealth = FMath::Clamp(CurrentHealth - DamageAmount, 0.0f, MaxHealth);
 	USkylandersHitFlashComponent::Flash(this);
+	CombatAnims.PlayHit(CampMesh, GetWorld()->GetTimeSeconds());
 
 	// Spawn floating damage number
 	FVector NumberLoc = GetActorLocation() + FVector(0.0f, 0.0f, 100.0f);
@@ -568,9 +572,20 @@ void ASkylandersBuffCamp::Die()
 		GetWorld()->GetTimerManager().SetTimer(BuffTimerHandle, this, &ASkylandersBuffCamp::RemoveBuff, BuffDuration, false);
 	}
 
-	// Hide and disable collision
-	SetActorHiddenInGame(true);
+	// Play the death clip, then hide; collision goes immediately
 	SetActorEnableCollision(false);
+	const float DeathLinger = CombatAnims.PlayDeath(CampMesh);
+	if (DeathLinger > 0.0f)
+	{
+		GetWorld()->GetTimerManager().SetTimer(DeathHideTimerHandle, FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			if (bDead) SetActorHiddenInGame(true);
+		}), DeathLinger, false);
+	}
+	else
+	{
+		SetActorHiddenInGame(true);
+	}
 
 	// Set respawn timer
 	GetWorld()->GetTimerManager().SetTimer(RespawnTimerHandle, this, &ASkylandersBuffCamp::RespawnCamp, RespawnDelay, false);
@@ -625,6 +640,8 @@ void ASkylandersBuffCamp::RespawnCamp()
 	// Return to home location on respawn
 	SetActorLocation(HomeLocation);
 
+	GetWorld()->GetTimerManager().ClearTimer(DeathHideTimerHandle);
+	CombatAnims.Reset(CampMesh);
 	SetActorHiddenInGame(false);
 	SetActorEnableCollision(true);
 

@@ -888,6 +888,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Animation")
 	UAnimSequenceBase* HitReactAnim;
 
+	// World time of the last hit react played on a code-driven (simple anim
+	// instance) character; throttles flinches to one per ~0.6s
+	float LastHitReactTime = -1000.0f;
+
 	// Death
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Animation")
 	UAnimSequenceBase* DeathAnim;

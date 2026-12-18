@@ -822,6 +822,7 @@ void ASkylandersEnemyGod::ApplyGodModel()
 		Simple->IdleAnim = LoadObject<UAnimSequenceBase>(nullptr, *IdlePath);
 		Simple->RunAnim  = LoadObject<UAnimSequenceBase>(nullptr, *RunPath);
 	}
+	CombatAnims.Load(Def->Folder);
 
 	// Real body replaces the placeholder cylinder
 	if (BodyMesh) BodyMesh->SetVisibility(false);
@@ -1639,6 +1640,8 @@ void ASkylandersEnemyGod::PerformAttack(AActor* Target)
 {
 	if (!Target) return;
 
+	CombatAnims.PlayAttack(GetMesh());
+
 	// Play attack sound
 	if (AttackSound)
 	{
@@ -1676,6 +1679,7 @@ void ASkylandersEnemyGod::PerformAttack(AActor* Target)
 			UStaticMeshComponent* AtkBeamMesh = NewObject<UStaticMeshComponent>(AtkBeamVFX);
 			AtkBeamVFX->SetRootComponent(AtkBeamMesh);
 			AtkBeamMesh->RegisterComponent();
+			AtkBeamVFX->SetActorLocationAndRotation(BeamMid, BeamRot); // A fresh root discards the spawn transform (the VFX would draw at the map origin)
 			UStaticMesh* CubeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube"));
 			if (CubeMesh) AtkBeamMesh->SetStaticMesh(CubeMesh);
 			// Cube 100x100x100 default. X = length, Y/Z = thin beam
@@ -1795,6 +1799,8 @@ void ASkylandersEnemyGod::UseAbility(AActor* Target)
 		UGameplayStatics::PlaySoundAtLocation(this, AbilitySound, GetActorLocation());
 	}
 
+	CombatAnims.PlayAbility(GetMesh());
+
 	// Ability damage scales with effective power (base + items)
 	float EffPower = GetEffectivePower();
 	// Linear in level: the old (3 + 0.5*Level) multiplier compounded with power
@@ -1811,6 +1817,7 @@ void ASkylandersEnemyGod::UseAbility(AActor* Target)
 			UStaticMeshComponent* AbilMesh = NewObject<UStaticMeshComponent>(AbilVFX);
 			AbilVFX->SetRootComponent(AbilMesh);
 			AbilMesh->RegisterComponent();
+			AbilVFX->SetActorLocation(Hero->GetActorLocation()); // A fresh root discards the spawn transform (the VFX would draw at the map origin)
 			UStaticMesh* SphereMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere"));
 			if (SphereMesh) AbilMesh->SetStaticMesh(SphereMesh);
 			// Sphere default radius = 50, scale to 100 radius = 2.0
@@ -1872,6 +1879,7 @@ void ASkylandersEnemyGod::TakeDamage_Custom(float DamageAmount, AActor* DamageCa
 	float EffMaxHealth = MaxHealth + ItemBonusStats.MaxHealth;
 	CurrentHealth = FMath::Clamp(CurrentHealth - FinalDamage, 0.0f, EffMaxHealth);
 	USkylandersHitFlashComponent::Flash(this);
+	CombatAnims.PlayHit(GetMesh(), GetWorld()->GetTimeSeconds());
 	SKY_COUNT("god_damage");
 
 	// Remember the pawn behind the hit (projectiles pass themselves as the causer
@@ -2094,8 +2102,26 @@ void ASkylandersEnemyGod::Die()
 	ExpireCampBuffs(true);
 	FightTarget = nullptr;
 	JungleTarget = nullptr;
-	SetActorHiddenInGame(true);
 	SetActorEnableCollision(false);
+	GetCharacterMovement()->StopMovementImmediately();
+	if (AController* DeadController = GetController())
+	{
+		DeadController->StopMovement();
+	}
+
+	// Let the death clip play out before the body disappears
+	const float DeathLinger = CombatAnims.PlayDeath(GetMesh());
+	if (DeathLinger > 0.0f)
+	{
+		GetWorld()->GetTimerManager().SetTimer(DeathHideTimerHandle, FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			if (CurrentState == EGodAIState::Dead) SetActorHiddenInGame(true);
+		}), DeathLinger, false);
+	}
+	else
+	{
+		SetActorHiddenInGame(true);
+	}
 
 	// Respawn delay scales with level and match length (SMITE-like):
 	// 15s + Level * 2s + 1.5s per full match minute, capped at 45s. Match time is
@@ -2123,6 +2149,8 @@ void ASkylandersEnemyGod::RespawnGod()
 	RecentHeroDamagers.Reset();
 
 	// Restore visibility and collision
+	GetWorld()->GetTimerManager().ClearTimer(DeathHideTimerHandle);
+	CombatAnims.Reset(GetMesh());
 	SetActorHiddenInGame(false);
 	SetActorEnableCollision(true);
 	SetActorLocation(BasePosition);

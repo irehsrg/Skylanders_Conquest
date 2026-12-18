@@ -210,6 +210,7 @@ void ASkylandersMinion::BeginPlay()
 				Simple->RunAnim = LoadObject<UAnimSequenceBase>(nullptr,
 					*FString::Printf(TEXT("/Game/Characters/%s/Animations/drive_run"), Folder));
 			}
+			CombatAnims.Load(Folder);
 			// The tinted capsule would now be inside the model, so flatten it into a
 			// team-coloured ring at the minion's feet (keeps team ID at a glance).
 			if (BodyMesh)
@@ -524,6 +525,8 @@ void ASkylandersMinion::AttackTarget()
 {
 	if (!CurrentTarget) return;
 
+	CombatAnims.PlayAttack(GetMesh(), 1.3f);
+
 	// Visual: beam for ranged, debug line for melee
 	FVector MyLoc = GetActorLocation() + FVector(0, 0, 20.0f);
 	FVector TargetLoc = CurrentTarget->GetActorLocation() + FVector(0, 0, 20.0f);
@@ -582,6 +585,7 @@ void ASkylandersMinion::TakeDamage_Custom(float DamageAmount, AActor* DamageCaus
 
 	CurrentHealth = FMath::Clamp(CurrentHealth - DamageAmount, 0.0f, MaxHealth);
 	USkylandersHitFlashComponent::Flash(this);
+	CombatAnims.PlayHit(GetMesh(), GetWorld()->GetTimeSeconds());
 
 	// Resolve the pawn behind the hit (projectiles pass themselves as the causer
 	// and their shooter as the instigator) so Die() can pay the real killer.
@@ -709,15 +713,27 @@ void ASkylandersMinion::Die()
 		}
 	}
 
-	// Destroy after short delay (let damage number show)
-	SetActorHiddenInGame(true);
+	// Fall over where it died, then clean up (also lets the damage number show)
 	SetActorEnableCollision(false);
+	GetCharacterMovement()->StopMovementImmediately();
+	if (AController* DeadController = GetController())
+	{
+		DeadController->StopMovement();
+	}
+	if (HealthBarComp) HealthBarComp->SetVisibility(false);
+	if (BodyMesh) BodyMesh->SetVisibility(false); // team ring
+
+	const float DeathLinger = CombatAnims.PlayDeath(GetMesh());
+	if (DeathLinger <= 0.0f)
+	{
+		SetActorHiddenInGame(true);
+	}
 
 	FTimerHandle DestroyTimer;
 	GetWorld()->GetTimerManager().SetTimer(DestroyTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
 	{
 		Destroy();
-	}), 0.5f, false);
+	}), FMath::Max(DeathLinger, 0.5f), false);
 }
 
 void ASkylandersMinion::FaceTarget(AActor* Target)

@@ -711,7 +711,7 @@ void ASkylandersCharacter::BeginPlay()
 	if (AbilityPoints > 0)
 	{
 		USkylandersKillFeedWidget::Post(this,
-			FString::Printf(TEXT("%d skill points: F1-F4 to level abilities"), AbilityPoints), FLinearColor(1.0f, 0.85f, 0.2f));
+			FString::Printf(TEXT("%d skill points: Alt+1-4 or F1-F4 to level abilities"), AbilityPoints), FLinearColor(1.0f, 0.85f, 0.2f));
 	}
 
 	// Widgets exist now; show the starting stats without waiting for the first Tick
@@ -964,6 +964,7 @@ void ASkylandersCharacter::TickYamatoCharge(float DeltaTime)
 				UStaticMeshComponent* ChargeMesh = NewObject<UStaticMeshComponent>(YamatoChargeVFX);
 				YamatoChargeVFX->SetRootComponent(ChargeMesh);
 				ChargeMesh->RegisterComponent();
+				YamatoChargeVFX->SetActorLocation(ChargeLoc); // A fresh root discards the spawn transform (the VFX would draw at the map origin)
 				UStaticMesh* SphereMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere"));
 				if (SphereMesh) ChargeMesh->SetStaticMesh(SphereMesh);
 				ChargeMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);

@@ -136,6 +136,17 @@ void ASkylandersCharacter::PlayAnimOnSlot(UAnimSequenceBase* Anim, float PlayRat
 	// Death poses freeze on the final frame instead of returning to locomotion.
 	if (USkylandersSimpleAnimInstance* Simple = Cast<USkylandersSimpleAnimInstance>(AnimInstance))
 	{
+		// Basic attacks ask for an arm slot (FireProjectile): play those on the
+		// upper-body layer so the legs keep running. Everything else (ability
+		// casts, death) stays full body. PlayUpperBodyAnim falls back to full
+		// body by itself on skeletons without a spine bone.
+		static const FName LeftArmSlot(TEXT("LeftArmSlot"));
+		static const FName RightArmSlot(TEXT("RightArmSlot"));
+		if (Anim != DeathAnim && (SlotName == LeftArmSlot || SlotName == RightArmSlot))
+		{
+			Simple->PlayUpperBodyAnim(Anim, PlayRate);
+			return;
+		}
 		Simple->PlayFullBodyAnim(Anim, PlayRate, Anim == DeathAnim);
 		return;
 	}
@@ -577,6 +588,18 @@ static float GetAbilityCooldownByIndex(const ASkylandersCharacter* C, int32 i)
 void ASkylandersCharacter::OnAbilityPressed(int32 Index)
 {
 	if (Index < 0 || Index > 3) return;
+
+	// Alt+1-4 spends a skill point (same as F1-F4, which the editor can swallow).
+	// Checked before the death gate: points can be spent while dead.
+	if (const APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		if (PC->IsInputKeyDown(EKeys::LeftAlt) || PC->IsInputKeyDown(EKeys::RightAlt))
+		{
+			LevelUpAbility(Index);
+			return;
+		}
+	}
+
 	if (CurrentHealth <= 0.0f) return;
 
 	// Non-ground abilities cast instantly on press (unchanged behavior)
