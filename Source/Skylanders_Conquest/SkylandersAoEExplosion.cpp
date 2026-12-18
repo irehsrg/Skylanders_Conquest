@@ -1,6 +1,7 @@
 // Skylanders Conquest - AoE Explosion Implementation
 
 #include "SkylandersAoEExplosion.h"
+#include "SkylandersSoundLibrary.h"
 #include "SkylandersSpriteFX.h"
 #include "SkylandersEnemy.h"
 #include "SkylandersMinion.h"
@@ -100,6 +101,7 @@ void ASkylandersAoEExplosion::Detonate()
 		*GetActorLocation().ToString(), ExplosionRadius, DamageAmount);
 
 	ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::Explosion, GetActorLocation(), ExplosionRadius / 300.0f);
+	SkylandersSound::PlayAt(this, TEXT("explosion"), GetActorLocation());
 
 	// Find all enemies in radius
 	TArray<AActor*> AllEnemies;

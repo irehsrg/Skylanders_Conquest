@@ -208,7 +208,7 @@ void ASkylandersSpyroCharacter::UseAbility1()
 		float CooldownScale = 1.2f - 0.04f * AbilityLevels[0];
 		Ability1_RemainingCooldown = Ability1_Cooldown * CooldownScale * GetCooldownMultiplier();
 
-		if (AbilitySound) UGameplayStatics::PlaySoundAtLocation(this, AbilitySound, GetActorLocation());
+		SkylandersSound::PlayUnit(this, TEXT("ability"), GetActorLocation(), AbilitySound);
 		PlayAnimOnSlot(Ability1Anim, 1.0f);
 
 		const float BreathRange = 650.0f;
@@ -244,7 +244,7 @@ void ASkylandersSpyroCharacter::UseAbility2()
 		float CooldownScale = 1.2f - 0.04f * AbilityLevels[1];
 		Ability2_RemainingCooldown = Ability2_Cooldown * CooldownScale * GetCooldownMultiplier();
 
-		if (AbilitySound) UGameplayStatics::PlaySoundAtLocation(this, AbilitySound, GetActorLocation());
+		SkylandersSound::PlayUnit(this, TEXT("ability"), GetActorLocation(), AbilitySound);
 		PlayAnimOnSlot(ChargeInAnim, 1.5f);
 
 		// Lock the direction at cast; Tick() drives the travel and
@@ -324,7 +324,7 @@ void ASkylandersSpyroCharacter::UseAbility3()
 		float CooldownScale = 1.2f - 0.04f * AbilityLevels[2];
 		Ability3_RemainingCooldown = Ability3_Cooldown * CooldownScale * GetCooldownMultiplier();
 
-		if (AbilitySound) UGameplayStatics::PlaySoundAtLocation(this, AbilitySound, GetActorLocation());
+		SkylandersSound::PlayUnit(this, TEXT("ability"), GetActorLocation(), AbilitySound);
 		PlayAnimOnSlot(CometLaunchAnim, 1.2f);
 
 		// Land where the targeter circle sits (same range-minus-radius cap the
@@ -407,7 +407,7 @@ void ASkylandersSpyroCharacter::UseAbility4()
 		float CooldownScale = 1.2f - 0.04f * AbilityLevels[3];
 		Ability4_RemainingCooldown = Ability4_Cooldown * CooldownScale * GetUltCooldownMultiplier();
 
-		if (AbilitySound) UGameplayStatics::PlaySoundAtLocation(this, AbilitySound, GetActorLocation());
+		SkylandersSound::PlayUnit(this, TEXT("ability"), GetActorLocation(), AbilitySound);
 		PlayAnimOnSlot(YamatoAnim, 1.0f);
 
 		// Rooted wind-up like Yamato: IsChanneling() zeroes walk speed and
@@ -462,7 +462,7 @@ void ASkylandersSpyroCharacter::ReleaseDaybringer()
 	UE_LOG(LogTemp, Warning, TEXT("DAYBRINGER FLAME hit %d targets for %.0f damage!"), HitCount, FlameDamage);
 	SKY_COUNT("player_ult");
 	USkylandersCameraShakeLibrary::Shake(this, true, 1.0f);
-	SkylandersSound::PlayAt(this, TEXT("ability_ult"), GetActorLocation());
+	SkylandersSound::PlayUnit(this, TEXT("ult"), GetActorLocation(), SkylandersSound::Get(TEXT("ability_ult")));
 
 	if (HitCount > 0) AddCoins(HitCount * 5);
 }

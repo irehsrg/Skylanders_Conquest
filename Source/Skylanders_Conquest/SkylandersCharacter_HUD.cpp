@@ -5,6 +5,7 @@
 // Main HUD, cooldown UI, scoreboard and pause menu.
 
 #include "SkylandersCharacter.h"
+#include "SkylandersSoundLibrary.h"
 #include "SkylandersSpriteFX.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -514,10 +515,7 @@ void ASkylandersCharacter::UseAbility1()
 		Ability1_RemainingCooldown = Ability1_Cooldown * CooldownScale * GetCooldownMultiplier();
 		UE_LOG(LogTemp, Log, TEXT("Golden Super Charge!"));
 
-		if (AbilitySound)
-		{
-			UGameplayStatics::PlaySoundAtLocation(this, AbilitySound, GetActorLocation());
-		}
+		SkylandersSound::PlayUnit(this, TEXT("ability"), GetActorLocation(), AbilitySound);
 
 		PlayAnimOnSlot(Ability1Anim, 1.0f);
 
@@ -582,10 +580,7 @@ void ASkylandersCharacter::UseAbility2()
 		Ability2_RemainingCooldown = Ability2_Cooldown * CooldownScale * GetCooldownMultiplier();
 		UE_LOG(LogTemp, Log, TEXT("Pot o' Gold!"));
 
-		if (AbilitySound)
-		{
-			UGameplayStatics::PlaySoundAtLocation(this, AbilitySound, GetActorLocation());
-		}
+		SkylandersSound::PlayUnit(this, TEXT("ability"), GetActorLocation(), AbilitySound);
 
 		PlayAnimOnSlot(Ability2Anim, 1.0f);
 
@@ -651,10 +646,7 @@ void ASkylandersCharacter::UseAbility3()
 		Ability3_RemainingCooldown = Ability3_Cooldown * CooldownScale * GetCooldownMultiplier();
 		UE_LOG(LogTemp, Log, TEXT("Golden Machine Gun activated! Locked in place."));
 
-		if (AbilitySound)
-		{
-			UGameplayStatics::PlaySoundAtLocation(this, AbilitySound, GetActorLocation());
-		}
+		SkylandersSound::PlayUnit(this, TEXT("ability"), GetActorLocation(), AbilitySound);
 
 		bMachineGunActive = true;
 		MachineGunRemainingTime = MachineGunDuration;
@@ -701,10 +693,7 @@ void ASkylandersCharacter::UseAbility4()
 		Ability4_RemainingCooldown = Ability4_Cooldown * CooldownScale * GetUltCooldownMultiplier();
 		UE_LOG(LogTemp, Warning, TEXT("YAMATO BLAST charging... Hold still!"));
 
-		if (AbilitySound)
-		{
-			UGameplayStatics::PlaySoundAtLocation(this, AbilitySound, GetActorLocation());
-		}
+		SkylandersSound::PlayUnit(this, TEXT("ability"), GetActorLocation(), AbilitySound);
 
 		bChargingYamato = true;
 		YamatoChargeRemaining = YamatoChargeTime;

@@ -187,10 +187,7 @@ void ASkylandersCharacter::FireProjectile()
 	LastFireTime = CurrentTime;
 
 	// Play attack sound
-	if (AttackSound)
-	{
-		UGameplayStatics::PlaySoundAtLocation(this, AttackSound, GetActorLocation());
-	}
+	SkylandersSound::PlayUnit(this, TEXT("attack"), GetActorLocation(), AttackSound, 0.8f);
 
 	// === SMITE-style aiming: fire flat along facing direction, no pitch ===
 	// Use only yaw from control rotation - projectiles always fly horizontal
