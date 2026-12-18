@@ -81,10 +81,10 @@ ASkylandersTower::ASkylandersTower()
 	HealthBarComp->SetPivot(FVector2D(0.5f, 1.0f));
 
 	// Stats
-	MaxHealth = 2000.0f;
-	CurrentHealth = 2000.0f;
+	MaxHealth = 3000.0f;
+	CurrentHealth = 3000.0f;
 	TowerName = TEXT("Tower");
-	AttackDamage = 50.0f;
+	AttackDamage = 150.0f;
 	AttackRange = 900.0f;
 	AttackCooldown = 1.0f;
 	Team = ETowerTeam::Friendly;

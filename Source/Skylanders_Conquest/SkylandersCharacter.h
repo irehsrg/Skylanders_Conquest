@@ -47,6 +47,10 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	UCameraComponent* FollowCamera;
 
+	/** Re-derives boom/camera from the per-character base framing and the player's
+	 *  camera settings. Safe to call any time (the settings screen calls it live). */
+	void ApplyCameraSettings();
+
 	// Gun mesh components attached to hands
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Mesh")
 	USkeletalMeshComponent* LeftGunMesh;
@@ -631,6 +635,23 @@ protected:
 	FVector BotGroundAimPoint = FVector::ZeroVector;
 
 protected:
+	// Base camera framing, set per character in the constructor. Deliberately NOT
+	// UPROPERTYs: BP_SkylandersCharacter_CPP serializes its own CameraBoom values,
+	// and these must not be silently overridden the same way. ApplyCameraSettings
+	// writes the boom from these at BeginPlay.
+	float BaseCameraDistance = 360.0f;     // arm length at CameraDistanceScale 1.0
+	float BaseCameraPivotHeight = 90.0f;   // pivot above capsule centre (world Z) at CameraHeightScale 1.0
+
+	static constexpr float CameraDefaultPitch = -14.0f;
+	static constexpr float CameraMinPitch = -55.0f; // furthest look-down
+	static constexpr float CameraMaxPitch = 10.0f;  // furthest look-up
+
+	// Mouse wheel zoom (steps CameraDistanceScale, saved shortly after)
+	void CameraZoomIn();
+	void CameraZoomOut();
+	void NudgeCameraDistance(float Delta);
+	FTimerHandle CameraSettingsSaveTimer;
+
 	// Input callbacks
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);

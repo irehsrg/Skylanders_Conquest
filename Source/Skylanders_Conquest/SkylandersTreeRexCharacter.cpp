@@ -96,11 +96,8 @@ ASkylandersTreeRexCharacter::ASkylandersTreeRexCharacter()
 	// Giant-god camera (like SMITE's dynamic framing for large gods): pulled
 	// back and looking at a raised point so Tree Rex sits centered in frame
 	// with the lane ahead visible, rather than filling the top of the screen.
-	if (CameraBoom)
-	{
-		CameraBoom->TargetArmLength = 680.0f;
-		CameraBoom->SocketOffset = FVector(0.0f, 0.0f, 250.0f);
-	}
+	BaseCameraDistance = 520.0f;
+	BaseCameraPivotHeight = 145.0f;
 
 	static ConstructorHelpers::FObjectFinder<USkeletalMesh> BodyMesh(TEXT("/Game/Characters/TreeRex/Models/TreeRex"));
 	if (BodyMesh.Succeeded())

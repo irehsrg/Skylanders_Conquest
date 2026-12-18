@@ -58,11 +58,8 @@ ASkylandersHexCharacter::ASkylandersHexCharacter()
 
 	// She hovers, so the base camera framed her too high with the crosshair below
 	// her. Raise the look point (like the giant-god camera) so she sits centered.
-	if (CameraBoom)
-	{
-		CameraBoom->TargetArmLength = 480.0f;
-		CameraBoom->SocketOffset = FVector(0.0f, 0.0f, 200.0f);
-	}
+	BaseCameraDistance = 410.0f;
+	BaseCameraPivotHeight = 113.0f;
 
 	// Ability tuning
 	Ability1_Cooldown = 7.0f;

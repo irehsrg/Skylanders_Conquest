@@ -72,6 +72,7 @@ void USkylandersSimpleAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	Proxy.OverrideWeight = OverrideBlendWeight;
 	Proxy.OverrideTime = OverrideElapsed;
 	Proxy.OverridePlayRate = ActivePlayRate;
+	Proxy.RunPlayRate = (RunAnimSpeed > 1.0f) ? FMath::Clamp(Speed / RunAnimSpeed, 0.6f, 1.75f) : 1.0f;
 }
 
 // ========== Worker thread (proxy) ==========
@@ -80,7 +81,7 @@ void FSkylandersSimpleAnimProxy::UpdateAnimationNode(const FAnimationUpdateConte
 {
 	const float Dt = InContext.GetDeltaTime();
 	IdleTime += Dt;
-	RunTime += Dt;
+	RunTime += Dt * RunPlayRate;
 }
 
 // The ripped animations bake world travel into the skeleton — sometimes on the

@@ -92,7 +92,7 @@ ASkylandersBuffCamp::ASkylandersBuffCamp()
 	// AI
 	LeashRange = 800.0f;
 	AttackRange = 100.0f;
-	AttackDamage = 30.0f;
+	AttackDamage = 60.0f;
 	AttackCooldown = 1.5f;
 	AttackTimer = 0.0f;
 	AggroTarget = nullptr;

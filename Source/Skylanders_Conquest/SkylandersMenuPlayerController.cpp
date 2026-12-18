@@ -3,11 +3,18 @@
 #include "SkylandersMenuPlayerController.h"
 #include "SkylandersMainMenuWidget.h"
 #include "SkylandersGameSettings.h"
+#include "SkylandersGameInstance.h"
 #include "Blueprint/UserWidget.h"
 
 void ASkylandersMenuPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+
+	// The front-end has been shown: match maps may now load without redirecting.
+	if (USkylandersGameInstance* GI = GetGameInstance<USkylandersGameInstance>())
+	{
+		GI->bFrontEndSatisfied = true;
+	}
 
 	// Front-end is the first thing to run, so apply saved preferences here too.
 	if (USkylandersGameSettings* Prefs = USkylandersGameSettings::Get())

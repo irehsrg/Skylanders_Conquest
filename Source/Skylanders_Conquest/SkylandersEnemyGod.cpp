@@ -111,7 +111,7 @@ ASkylandersEnemyGod::ASkylandersEnemyGod()
 	MoveSpeed = 450.0f;
 	AggroRange = 1200.0f;
 	Level = 1;
-	XPReward = 300.0f;
+	XPReward = 200.0f;
 	CoinReward = 150;
 	GodName = TEXT("Enemy God");
 	RespawnDelay = 15.0f;
@@ -124,7 +124,7 @@ ASkylandersEnemyGod::ASkylandersEnemyGod()
 	AttackTimer = 0.0f;
 	AbilityCooldownTimer = 8.0f;
 	GameTimeAccumulator = 0.0f;
-	LevelUpInterval = 60.0f;
+	LevelUpInterval = 50.0f;
 
 	// Inventory & Gold
 	Gold = 0;
@@ -241,23 +241,23 @@ void ASkylandersEnemyGod::Tick(float DeltaTime)
 
 	// === Scaling over time ===
 	GameTimeAccumulator += DeltaTime;
-	if (GameTimeAccumulator >= LevelUpInterval)
+	if (GameTimeAccumulator >= LevelUpInterval && Level < 20)
 	{
 		GameTimeAccumulator -= LevelUpInterval;
 		Level++;
-		MaxHealth += 50.0f;
-		CurrentHealth += 50.0f;
+		MaxHealth += 70.0f;
+		CurrentHealth += 70.0f;
 		AttackDamage += 3.0f;
 		BasePower += 2.0f;
 		// Attack speed scaling (cap at 0.4s minimum)
-		AttackCooldown = FMath::Max(0.4f, AttackCooldown - 0.03f);
+		AttackCooldown = FMath::Max(0.4f, AttackCooldown - 0.02f);
 		// Aggro range scaling (cap at 2000)
 		AggroRange = FMath::Min(2000.0f, AggroRange + 30.0f);
 		// Movement speed scaling (cap at 600)
 		MoveSpeed = FMath::Min(600.0f, MoveSpeed + 5.0f);
 		GetCharacterMovement()->MaxWalkSpeed = GetWalkSpeed();
 		// Scale rewards with level
-		XPReward = 300.0f + (Level - 1) * 30.0f;
+		XPReward = 200.0f + (Level - 1) * 20.0f;
 		CoinReward = 150 + (Level - 1) * 15;
 		UE_LOG(LogTemp, Warning, TEXT("Enemy God '%s' leveled up to %d! HP: %.0f, ATK: %.0f, Power: %.0f, AtkCD: %.2f, Aggro: %.0f, Speed: %.0f, Gold: %d"),
 			*GodName, Level, MaxHealth, AttackDamage, BasePower, AttackCooldown, AggroRange, MoveSpeed, Gold);
@@ -290,7 +290,7 @@ void ASkylandersEnemyGod::TickPassiveRegen(float DeltaTime)
 
 	// Boosted regen near base (fountain healing: 10% per second, like the player)
 	float DistToBase = FVector::Dist(GetActorLocation(), BasePosition);
-	float HpRegenRate = (DistToBase < 300.0f) ? 0.10f : 0.01f;
+	float HpRegenRate = (DistToBase < 300.0f) ? 0.10f : 0.005f;
 	float MpRegenRate = (DistToBase < 300.0f) ? 0.10f : 0.02f;
 
 	// Add item health regen bonus
@@ -1797,7 +1797,9 @@ void ASkylandersEnemyGod::UseAbility(AActor* Target)
 
 	// Ability damage scales with effective power (base + items)
 	float EffPower = GetEffectivePower();
-	float BurstDamage = EffPower * (3.0f + Level * 0.5f);
+	// Linear in level: the old (3 + 0.5*Level) multiplier compounded with power
+	// growth and items into late-game one-shots.
+	float BurstDamage = EffPower * (2.5f + Level * 0.1f);
 
 	// Purple ability burst visual - spawned sphere that auto-destroys
 	{

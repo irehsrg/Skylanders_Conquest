@@ -136,7 +136,8 @@ void ASkylandersSpawnArea::Tick(float DeltaTime)
 			if (Team == ETowerTeam::Friendly)
 			{
 				ASkylandersEnemyGod* EGod = Cast<ASkylandersEnemyGod>(Actor);
-				if (EGod && EGod->CurrentState != EGodAIState::Dead)
+				// Team check matters: allied AI gods spawn and respawn inside this circle
+				if (EGod && EGod->Team == ETowerTeam::Enemy && EGod->CurrentState != EGodAIState::Dead)
 				{
 					EGod->TakeDamage_Custom(PulseDamage, this);
 				}
@@ -154,6 +155,13 @@ void ASkylandersSpawnArea::Tick(float DeltaTime)
 				if (Player && Player->CurrentHealth > 0.0f)
 				{
 					Player->TakeDamage_Custom(PulseDamage, this);
+				}
+
+				// ...and the player's AI allies
+				ASkylandersEnemyGod* AllyGod = Cast<ASkylandersEnemyGod>(Actor);
+				if (AllyGod && AllyGod->Team == ETowerTeam::Friendly && AllyGod->CurrentState != EGodAIState::Dead)
+				{
+					AllyGod->TakeDamage_Custom(PulseDamage, this);
 				}
 
 				ASkylandersMinion* Minion = Cast<ASkylandersMinion>(Actor);

@@ -263,7 +263,7 @@ void ASkylandersCharacter::LevelUp()
 	}
 
 	// Keep the XP requirement in sync with the new level
-	XPToNextLevel = 100.0f + (PlayerLevel - 1) * 50.0f;
+	XPToNextLevel = 150.0f + (PlayerLevel - 1) * 75.0f;
 
 	// Grant 1 ability point per level
 	AbilityPoints++;

@@ -9,6 +9,10 @@
 #include "Components/SizeBox.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
+#include "Components/ScrollBox.h"
+#include "Components/ScrollBoxSlot.h"
+#include "SkylandersCharacter.h"
+#include "Engine/World.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/CanvasPanel.h"
@@ -89,15 +93,31 @@ void USkylandersSettingsWidget::NativeOnInitialized()
 	UCanvasPanelSlot* PanelSlot = Root->AddChildToCanvas(Panel);
 	PanelSlot->SetAnchors(FAnchors(0.5f, 0.55f, 0.5f, 0.55f));
 	PanelSlot->SetAlignment(FVector2D(0.5f, 0.5f));
-	PanelSlot->SetSize(FVector2D(640.f, 470.f));
+	PanelSlot->SetSize(FVector2D(680.f, 640.f));
 	PanelSlot->SetAutoSize(false);
 
-	UVerticalBox* Box = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("SettingsRows"));
-	Panel->AddChild(Box);
+	// Option rows scroll; the status line and APPLY/BACK stay pinned underneath.
+	UVerticalBox* Outer = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("SettingsOuter"));
+	Panel->AddChild(Outer);
+
+	UScrollBox* Box = WidgetTree->ConstructWidget<UScrollBox>(UScrollBox::StaticClass(), TEXT("SettingsRows"));
+	if (UVerticalBoxSlot* ScrollSlot = Outer->AddChildToVerticalBox(Box))
+	{
+		ScrollSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		ScrollSlot->SetHorizontalAlignment(HAlign_Fill);
+	}
 
 	auto AddRow = [&](UWidget* W, float VPad = 5.f)
 	{
-		UVerticalBoxSlot* S = Box->AddChildToVerticalBox(W);
+		if (UScrollBoxSlot* S = Cast<UScrollBoxSlot>(Box->AddChild(W)))
+		{
+			S->SetPadding(FMargin(0.f, VPad, 14.f, VPad)); // right gap clears the scrollbar
+			S->SetHorizontalAlignment(HAlign_Fill);
+		}
+	};
+	auto AddPinnedRow = [&](UWidget* W, float VPad = 5.f)
+	{
+		UVerticalBoxSlot* S = Outer->AddChildToVerticalBox(W);
 		S->SetPadding(FMargin(0.f, VPad));
 		S->SetHorizontalAlignment(HAlign_Fill);
 	};
@@ -164,8 +184,42 @@ void USkylandersSettingsWidget::NativeOnInitialized()
 		SensitivitySlider, SensitivityValue), 10.f);
 	SensitivitySlider->OnValueChanged.AddDynamic(this, &USkylandersSettingsWidget::OnSensitivityChanged);
 
+	AddRow(MakeSliderRow(TEXT("SetVertSens"), TEXT("VERTICAL SENSITIVITY"),
+		USkylandersGameSettings::MinVerticalSensitivity, USkylandersGameSettings::MaxVerticalSensitivity,
+		VertSensSlider, VertSensValue), 10.f);
+	VertSensSlider->OnValueChanged.AddDynamic(this, &USkylandersSettingsWidget::OnVertSensChanged);
+
+	InvertYBtn = SkylandersUI::MakeButton(WidgetTree, TEXT("SetInvertY"), TEXT("-"), 18);
+	InvertYBtn->OnClicked.AddDynamic(this, &USkylandersSettingsWidget::OnInvertYClicked);
+	AddRow(InvertYBtn);
+
+	// Camera: multipliers on each character's base framing (mouse wheel also zooms)
+	AddRow(MakeSliderRow(TEXT("SetCamDistance"), TEXT("CAMERA DISTANCE"),
+		USkylandersGameSettings::MinCameraDistance, USkylandersGameSettings::MaxCameraDistance,
+		CamDistanceSlider, CamDistanceValue), 10.f);
+	CamDistanceSlider->OnValueChanged.AddDynamic(this, &USkylandersSettingsWidget::OnCamDistanceChanged);
+
+	AddRow(MakeSliderRow(TEXT("SetCamHeight"), TEXT("CAMERA HEIGHT"),
+		USkylandersGameSettings::MinCameraHeight, USkylandersGameSettings::MaxCameraHeight,
+		CamHeightSlider, CamHeightValue), 10.f);
+	CamHeightSlider->OnValueChanged.AddDynamic(this, &USkylandersSettingsWidget::OnCamHeightChanged);
+
+	AddRow(MakeSliderRow(TEXT("SetCamFOV"), TEXT("FIELD OF VIEW"),
+		USkylandersGameSettings::MinCameraFOV, USkylandersGameSettings::MaxCameraFOV,
+		CamFOVSlider, CamFOVValue), 10.f);
+	CamFOVSlider->SetStepSize(1.0f);
+	CamFOVSlider->OnValueChanged.AddDynamic(this, &USkylandersSettingsWidget::OnCamFOVChanged);
+
+	AddRow(MakeSliderRow(TEXT("SetShake"), TEXT("CAMERA SHAKE"),
+		0.f, USkylandersGameSettings::MaxCameraShake, ShakeSlider, ShakeValue), 10.f);
+	ShakeSlider->OnValueChanged.AddDynamic(this, &USkylandersSettingsWidget::OnShakeChanged);
+
+	UButton* CamDefaultsBtn = SkylandersUI::MakeButton(WidgetTree, TEXT("SetCamDefaults"), TEXT("RESET CAMERA"), 18);
+	CamDefaultsBtn->OnClicked.AddDynamic(this, &USkylandersSettingsWidget::OnCameraDefaultsClicked);
+	AddRow(CamDefaultsBtn);
+
 	StatusText = SkylandersUI::MakeText(WidgetTree, TEXT("SetStatus"), TEXT(""), 14, SkylandersUI::Dim);
-	AddRow(StatusText, 8.f);
+	AddPinnedRow(StatusText, 8.f);
 
 	// APPLY / BACK side by side
 	UHorizontalBox* Actions = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("SetActions"));
@@ -182,7 +236,7 @@ void USkylandersSettingsWidget::NativeOnInitialized()
 	BackSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 	BackSlot->SetPadding(FMargin(6.f, 0.f, 0.f, 0.f));
 
-	AddRow(Actions, 12.f);
+	AddPinnedRow(Actions, 12.f);
 
 	BuildResolutionList();
 	CaptureVideoSnapshot();
@@ -295,13 +349,29 @@ void USkylandersSettingsWidget::RefreshLabels()
 		{
 			SensitivityValue->SetText(FText::FromString(FString::Printf(TEXT("%.2f"), Prefs->MouseSensitivity)));
 		}
+
+		auto Pct = [](float V) { return FText::FromString(FString::Printf(TEXT("%d%%"), FMath::RoundToInt(V * 100.f))); };
+		if (VertSensSlider) VertSensSlider->SetValue(Prefs->VerticalSensitivityScale);
+		if (VertSensValue) VertSensValue->SetText(FText::FromString(FString::Printf(TEXT("%.2f"), Prefs->VerticalSensitivityScale)));
+		if (CamDistanceSlider) CamDistanceSlider->SetValue(Prefs->CameraDistanceScale);
+		if (CamDistanceValue) CamDistanceValue->SetText(Pct(Prefs->CameraDistanceScale));
+		if (CamHeightSlider) CamHeightSlider->SetValue(Prefs->CameraHeightScale);
+		if (CamHeightValue) CamHeightValue->SetText(Pct(Prefs->CameraHeightScale));
+		if (CamFOVSlider) CamFOVSlider->SetValue(Prefs->CameraFOV);
+		if (CamFOVValue) CamFOVValue->SetText(FText::AsNumber(FMath::RoundToInt(Prefs->CameraFOV)));
+		if (ShakeSlider) ShakeSlider->SetValue(Prefs->CameraShakeScale);
+		if (ShakeValue) ShakeValue->SetText(Pct(Prefs->CameraShakeScale));
+		if (UTextBlock* T = SkylandersUI::GetButtonLabel(InvertYBtn))
+		{
+			T->SetText(FText::FromString(FString::Printf(TEXT("INVERT Y:   %s"), Prefs->bInvertY ? TEXT("ON") : TEXT("OFF"))));
+		}
 	}
 
 	if (StatusText)
 	{
 		StatusText->SetText(FText::FromString(bVideoDirty
 			? TEXT("Press APPLY to use the new video settings. BACK discards them.")
-			: TEXT("Volume and sensitivity apply immediately.")));
+			: TEXT("Volume, look and camera settings apply immediately.")));
 	}
 }
 
@@ -395,6 +465,90 @@ void USkylandersSettingsWidget::OnSensitivityChanged(float NewValue)
 	{
 		SensitivityValue->SetText(FText::FromString(FString::Printf(TEXT("%.2f"), NewValue)));
 	}
+}
+
+void USkylandersSettingsWidget::ApplyCameraToPawn()
+{
+	// Let the view follow the sliders while the pause menu holds the game paused
+	if (UWorld* World = GetWorld())
+	{
+		World->bIsCameraMoveableWhenPaused = true;
+	}
+	// In the front end there is no character pawn and the cast simply fails.
+	if (ASkylandersCharacter* Char = Cast<ASkylandersCharacter>(GetOwningPlayerPawn()))
+	{
+		Char->ApplyCameraSettings();
+	}
+}
+
+void USkylandersSettingsWidget::OnVertSensChanged(float NewValue)
+{
+	if (USkylandersGameSettings* Prefs = USkylandersGameSettings::Get())
+	{
+		Prefs->VerticalSensitivityScale = NewValue;
+	}
+	if (VertSensValue) VertSensValue->SetText(FText::FromString(FString::Printf(TEXT("%.2f"), NewValue)));
+}
+
+void USkylandersSettingsWidget::OnInvertYClicked()
+{
+	if (USkylandersGameSettings* Prefs = USkylandersGameSettings::Get())
+	{
+		Prefs->bInvertY = !Prefs->bInvertY;
+	}
+	RefreshLabels();
+}
+
+void USkylandersSettingsWidget::OnCamDistanceChanged(float NewValue)
+{
+	if (USkylandersGameSettings* Prefs = USkylandersGameSettings::Get())
+	{
+		Prefs->CameraDistanceScale = NewValue;
+	}
+	ApplyCameraToPawn();
+	if (CamDistanceValue) CamDistanceValue->SetText(FText::FromString(FString::Printf(TEXT("%d%%"), FMath::RoundToInt(NewValue * 100.f))));
+}
+
+void USkylandersSettingsWidget::OnCamHeightChanged(float NewValue)
+{
+	if (USkylandersGameSettings* Prefs = USkylandersGameSettings::Get())
+	{
+		Prefs->CameraHeightScale = NewValue;
+	}
+	ApplyCameraToPawn();
+	if (CamHeightValue) CamHeightValue->SetText(FText::FromString(FString::Printf(TEXT("%d%%"), FMath::RoundToInt(NewValue * 100.f))));
+}
+
+void USkylandersSettingsWidget::OnCamFOVChanged(float NewValue)
+{
+	if (USkylandersGameSettings* Prefs = USkylandersGameSettings::Get())
+	{
+		Prefs->CameraFOV = NewValue;
+	}
+	ApplyCameraToPawn();
+	if (CamFOVValue) CamFOVValue->SetText(FText::AsNumber(FMath::RoundToInt(NewValue)));
+}
+
+void USkylandersSettingsWidget::OnShakeChanged(float NewValue)
+{
+	if (USkylandersGameSettings* Prefs = USkylandersGameSettings::Get())
+	{
+		Prefs->CameraShakeScale = NewValue;
+	}
+	if (ShakeValue) ShakeValue->SetText(FText::FromString(FString::Printf(TEXT("%d%%"), FMath::RoundToInt(NewValue * 100.f))));
+}
+
+void USkylandersSettingsWidget::OnCameraDefaultsClicked()
+{
+	if (USkylandersGameSettings* Prefs = USkylandersGameSettings::Get())
+	{
+		Prefs->CameraDistanceScale = 1.0f;
+		Prefs->CameraHeightScale = 1.0f;
+		Prefs->CameraFOV = 90.0f;
+		Prefs->CameraShakeScale = 1.0f;
+	}
+	ApplyCameraToPawn();
+	RefreshLabels();
 }
 
 // ---------- Close ----------

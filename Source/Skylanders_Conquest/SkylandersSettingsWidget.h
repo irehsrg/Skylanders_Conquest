@@ -40,6 +40,17 @@ private:
 	UPROPERTY() USlider* SensitivitySlider = nullptr;
 	UPROPERTY() UTextBlock* SensitivityValue = nullptr;
 	UPROPERTY() UTextBlock* StatusText = nullptr;
+	UPROPERTY() USlider* VertSensSlider = nullptr;
+	UPROPERTY() UTextBlock* VertSensValue = nullptr;
+	UPROPERTY() UButton* InvertYBtn = nullptr;
+	UPROPERTY() USlider* CamDistanceSlider = nullptr;
+	UPROPERTY() UTextBlock* CamDistanceValue = nullptr;
+	UPROPERTY() USlider* CamHeightSlider = nullptr;
+	UPROPERTY() UTextBlock* CamHeightValue = nullptr;
+	UPROPERTY() USlider* CamFOVSlider = nullptr;
+	UPROPERTY() UTextBlock* CamFOVValue = nullptr;
+	UPROPERTY() USlider* ShakeSlider = nullptr;
+	UPROPERTY() UTextBlock* ShakeValue = nullptr;
 
 	/** Selectable resolutions, ascending. Filled from the display's supported modes. */
 	TArray<FIntPoint> Resolutions;
@@ -67,6 +78,16 @@ private:
 	UFUNCTION() void OnVSyncClicked();
 	UFUNCTION() void OnVolumeChanged(float NewValue);
 	UFUNCTION() void OnSensitivityChanged(float NewValue);
+	UFUNCTION() void OnVertSensChanged(float NewValue);
+	UFUNCTION() void OnInvertYClicked();
+	UFUNCTION() void OnCamDistanceChanged(float NewValue);
+	UFUNCTION() void OnCamHeightChanged(float NewValue);
+	UFUNCTION() void OnCamFOVChanged(float NewValue);
+	UFUNCTION() void OnShakeChanged(float NewValue);
+	UFUNCTION() void OnCameraDefaultsClicked();
 	UFUNCTION() void OnApplyClicked();
+
+	/** Pushes the camera settings onto the live pawn (no-op in the front end). */
+	void ApplyCameraToPawn();
 	UFUNCTION() void OnBackClicked();
 };

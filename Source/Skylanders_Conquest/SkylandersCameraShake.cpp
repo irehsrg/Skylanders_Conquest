@@ -2,6 +2,7 @@
 
 #include "SkylandersCameraShake.h"
 #include "SkylandersSmokeTest.h"
+#include "SkylandersGameSettings.h"
 #include "Shakes/WaveOscillatorCameraShakePattern.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
@@ -47,6 +48,10 @@ USkylandersShake_Heavy::USkylandersShake_Heavy(const FObjectInitializer& ObjectI
 
 void USkylandersCameraShakeLibrary::Shake(const UObject* WorldContext, bool bHeavy, float Scale)
 {
+	if (const USkylandersGameSettings* Prefs = USkylandersGameSettings::Get())
+	{
+		Scale *= Prefs->CameraShakeScale;
+	}
 	if (!WorldContext || Scale <= 0.0f) return;
 	APlayerController* PC = UGameplayStatics::GetPlayerController(WorldContext, 0);
 	if (!PC || !PC->PlayerCameraManager) return;

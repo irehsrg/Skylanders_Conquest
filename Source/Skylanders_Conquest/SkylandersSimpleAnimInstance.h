@@ -34,6 +34,7 @@ struct FSkylandersSimpleAnimProxy : public FAnimInstanceProxy
 	float OverrideWeight = 0.0f;    // 0 = locomotion only, 1 = override only
 	float OverrideTime = 0.0f;      // Playback position of the override
 	float OverridePlayRate = 1.0f;
+	float RunPlayRate = 1.0f;       // Run loop rate, follows movement speed
 
 	// Advanced on the worker thread
 	float IdleTime = 0.0f;
@@ -66,6 +67,12 @@ public:
 	// Speed (uu/s) at which the run animation is fully blended in
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Animation")
 	float RunAtSpeed = 300.0f;
+
+	// Ground speed (uu/s) the run clip looks right at when played at 1.0x. The run
+	// loop's play rate follows actual speed / this, so slows and speed buffs change
+	// the stride instead of sliding the feet. Tune per character by eye.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Animation")
+	float RunAnimSpeed = 450.0f;
 
 	// Plays a one-shot sequence over the whole body (attacks, abilities, death).
 	// bHoldLastFrame keeps the final pose instead of returning to locomotion (death).

@@ -78,11 +78,8 @@ ASkylandersSpyroCharacter::ASkylandersSpyroCharacter()
 
 	// Small character: Trigger Happy's framing, look point dropped a little
 	// since Spyro stands lower to the ground.
-	if (CameraBoom)
-	{
-		CameraBoom->TargetArmLength = 450.0f;
-		CameraBoom->SocketOffset = FVector(0.0f, 0.0f, 90.0f);
-	}
+	BaseCameraDistance = 340.0f;
+	BaseCameraPivotHeight = 73.0f;
 
 	static ConstructorHelpers::FObjectFinder<USkeletalMesh> BodyMesh(TEXT("/Game/Characters/Spyro/Models/Spyro"));
 	if (BodyMesh.Succeeded())
