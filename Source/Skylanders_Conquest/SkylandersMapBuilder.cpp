@@ -62,15 +62,20 @@ static AActor* SpawnColoredPrimitive(UWorld* World, const TCHAR* MeshPath,
 // means spawning at H - BaseZ*Scale so it sits ON the surface rather than in it.
 namespace L505
 {
-	static const TCHAR* RockBig   = TEXT("/Game/Environment/Level505/1505_rock02");
-	static const TCHAR* RockSmall = TEXT("/Game/Environment/Level505/l505_rock04");
-	static const TCHAR* Trees     = TEXT("/Game/Environment/Level505/L505_trees");
-	static const TCHAR* Grass     = TEXT("/Game/Environment/Level505/L505_grass");
+	// The /Dress copies carry their real textures (Scripts/ImportDressing.py)
+	static const TCHAR* RockBig   = TEXT("/Game/Environment/Dress/1505_rock02");
+	static const TCHAR* RockSmall = TEXT("/Game/Environment/Dress/l505_rock04");
+	static const TCHAR* Trees     = TEXT("/Game/Environment/Dress/L505_trees");
+	static const TCHAR* Grass     = TEXT("/Game/Environment/Dress/L505_grass");
 
-	static const float RockBigBase   = -236.0f;
-	static const float RockSmallBase = -98.0f;
-	static const float TreesBase     = -19.0f;
-	static const float GrassBase     = -4.0f;
+	// The mesh's own bottom in local space, read from its bounds
+	static float MeshBase(const TCHAR* Path)
+	{
+		const UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, Path);
+		if (!Mesh) return 0.0f;
+		const FBoxSphereBounds B = Mesh->GetBounds();
+		return B.Origin.Z - B.BoxExtent.Z;
+	}
 
 	// Deterministic per-cell noise: the map is rebuilt every BeginPlay, and a
 	// FMath::Rand()-driven scatter would reshuffle the scenery on every match.
@@ -111,7 +116,9 @@ static AActor* SpawnDecorMesh(UWorld* World, const TCHAR* MeshPath, const FVecto
 	MeshComp->SetCollisionEnabled(bCollide ? ECollisionEnabled::QueryAndPhysics
 										   : ECollisionEnabled::NoCollision);
 
-	if (UMaterialInterface* BaseMat = LoadObject<UMaterialInterface>(nullptr, MaterialPath))
+	// Textured imports keep their own materials
+	const bool bOwnMaterials = FCString::Strstr(MeshPath, TEXT("/Environment/Dress/")) != nullptr;
+	if (UMaterialInterface* BaseMat = bOwnMaterials ? nullptr : LoadObject<UMaterialInterface>(nullptr, MaterialPath))
 	{
 		MeshComp->SetMaterial(0, BaseMat);
 	}
@@ -259,7 +266,7 @@ void ASkylandersMapBuilder::BuildMap()
 				{
 					const float S = 0.8f + R2 * 0.7f;
 					SpawnDecorMesh(World, L505::Grass,
-						FVector(Jitter.X, Jitter.Y, -L505::GrassBase * S), Yaw, FVector(S),
+						FVector(Jitter.X, Jitter.Y, -L505::MeshBase(L505::Grass) * S), Yaw, FVector(S),
 						TEXT("MapGrassTuft"), TEXT("/Game/Environment/M_Ground.M_Ground"), false);
 				}
 				continue;
@@ -280,7 +287,7 @@ void ASkylandersMapBuilder::BuildMap()
 			{
 				const float S = 0.40f + R2 * 0.25f;
 				SpawnDecorMesh(World, L505::Trees,
-					FVector(Jitter.X, Jitter.Y, TerrainTop - L505::TreesBase * S), Yaw, FVector(S),
+					FVector(Jitter.X, Jitter.Y, TerrainTop - L505::MeshBase(L505::Trees) * S), Yaw, FVector(S),
 					TEXT("MapTreeline"), TEXT("/Game/Environment/M_Terrain.M_Terrain"), false);
 			}
 			// Dense along the visible seam, sparse in the deep out-of-bounds the
@@ -291,7 +298,7 @@ void ASkylandersMapBuilder::BuildMap()
 				const float S = bBig ? (0.5f + R2 * 0.4f) : (0.8f + R2 * 0.8f);
 				SpawnDecorMesh(World, bBig ? L505::RockBig : L505::RockSmall,
 					FVector(Jitter.X, Jitter.Y,
-							TerrainTop - (bBig ? L505::RockBigBase : L505::RockSmallBase) * S),
+							TerrainTop - L505::MeshBase(bBig ? L505::RockBig : L505::RockSmall) * S),
 					Yaw, FVector(S), TEXT("MapRock"),
 					TEXT("/Game/Environment/M_Terrain.M_Terrain"), false);
 			}
@@ -757,12 +764,17 @@ namespace MapDressing
 	struct FKind
 	{
 		const TCHAR* Path;
-		const TCHAR* Material;     // asset material, or nullptr = tinted BasicShapeMaterial
+		const TCHAR* Material;     // asset material, nullptr = tinted BasicShapeMaterial, OwnMaterials = keep the mesh's own
+
 		FLinearColor Tint;
 		float TargetHeight;        // before the 0.8-1.3 random scale
 		float MaxRadius;           // footprint cap; a mesh fatter than this is scaled down
 		float Bury;                // fraction of the height sunk below its ground
 	};
+
+	// Meshes under /Game/Environment/Dress were imported with their real textures
+	// (Scripts/ImportDressing.py); overriding their slots would throw that away.
+	static const TCHAR* const OwnMaterials = TEXT("(own)");
 
 	struct FStats
 	{
@@ -787,13 +799,13 @@ void ASkylandersMapBuilder::SpawnDressing(const TArray<FVector>& WalkCircles, co
 	// Cliff slots get their real paths from the probe below
 	FKind Kinds[KindCount] =
 	{
-		{ TEXT("/Game/Environment/Level505/1505_rock02"),           TerrainMat, FLinearColor::White, 260.0f, 260.0f, 0.15f },
-		{ TEXT("/Game/Environment/Level505/l505_rock04"),           TerrainMat, FLinearColor::White, 180.0f, 200.0f, 0.15f },
-		{ TEXT("/Game/Environment/Level505/1505_rock_grp"),         TerrainMat, FLinearColor::White, 300.0f, 380.0f, 0.15f },
-		{ TEXT("/Game/Environment/Level505/L505_trees"),            TerrainMat, FLinearColor::White, 650.0f, 300.0f, 0.03f },
+		{ TEXT("/Game/Environment/Dress/1505_rock02"),              OwnMaterials, FLinearColor::White, 260.0f, 260.0f, 0.15f },
+		{ TEXT("/Game/Environment/Dress/l505_rock04"),              OwnMaterials, FLinearColor::White, 180.0f, 200.0f, 0.15f },
+		{ TEXT("/Game/Environment/Dress/1505_rock_grp"),            OwnMaterials, FLinearColor::White, 300.0f, 380.0f, 0.15f },
+		{ TEXT("/Game/Environment/Dress/L505_trees"),               OwnMaterials, FLinearColor::White, 650.0f, 300.0f, 0.03f },
 		{ TEXT("/Game/Environment/Hub2016/H2016_tree_canopy_A"),    GrassMat,   FLinearColor::White, 700.0f, 450.0f, 0.03f },
-		{ TEXT("/Game/Environment/Level505/L505_Lighthouse"),       nullptr,    FLinearColor(0.80f, 0.78f, 0.72f), 2000.0f, 1100.0f, 0.02f },
-		{ TEXT("/Game/Environment/L505Fixed/l505_whale"),           nullptr,    FLinearColor(0.25f, 0.36f, 0.52f), 1500.0f, 4000.0f, 0.25f },
+		{ TEXT("/Game/Environment/Dress/L505_Lighthouse"),          OwnMaterials, FLinearColor(0.80f, 0.78f, 0.72f), 2000.0f, 1100.0f, 0.02f },
+		{ TEXT("/Game/Environment/Dress/l505_whale1"),              OwnMaterials, FLinearColor(0.25f, 0.36f, 0.52f), 1500.0f, 4000.0f, 0.25f },
 		{ TEXT("(no sane alpine mesh)"), TerrainMat, FLinearColor::White, 1900.0f, 1500.0f, 0.05f },
 		{ TEXT("(no sane alpine mesh)"), TerrainMat, FLinearColor::White, 1900.0f, 1500.0f, 0.05f },
 		{ TEXT("(no sane alpine mesh)"), TerrainMat, FLinearColor::White, 1900.0f, 1500.0f, 0.05f },
@@ -806,6 +818,8 @@ void ASkylandersMapBuilder::SpawnDressing(const TArray<FVector>& WalkCircles, co
 	TArray<FString> CliffPaths;
 	{
 		TArray<FString> Candidates = {
+			TEXT("/Game/Environment/Dress/L505_alpine_Part02"),
+			TEXT("/Game/Environment/Dress/L505_alpine_Part13"),
 			TEXT("/Game/Environment/L505Fixed/L505_alpine_Part02"),
 			TEXT("/Game/Environment/L505Fixed/L505_alpine_Part07"),
 			TEXT("/Game/Environment/L505Fixed/L505_alpine_Part13") };
@@ -932,6 +946,13 @@ void ASkylandersMapBuilder::SpawnDressing(const TArray<FVector>& WalkCircles, co
 		ISM->SetCollisionProfileName(TEXT("BlockAllDynamic"));
 		ISM->SetupAttachment(DressRoot);
 		ISM->RegisterComponent();
+		const bool bOwnMaterials = Kinds[k].Material == OwnMaterials
+			|| FCString::Strstr(Kinds[k].Path, TEXT("/Environment/Dress/")) != nullptr;
+		if (bOwnMaterials)
+		{
+			ISMs[k] = ISM;
+			return ISM;
+		}
 		UMaterialInterface* Mat = Kinds[k].Material ? LoadObject<UMaterialInterface>(nullptr, Kinds[k].Material) : nullptr;
 		if (!Mat)
 		{

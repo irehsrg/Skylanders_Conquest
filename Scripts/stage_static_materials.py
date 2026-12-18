@@ -75,7 +75,7 @@ def stage(model, out_dir):
             src = igz_material.texture_file(ref, TEXTURES)
             if src:
                 try:
-                    igz_texture.convert(src, out_dir)
+                    igz_texture.convert(src, out_dir, keep_alpha=True)  # leaves and grass cards are cut out by alpha
                     # convert() names the PNG after the texture's own asset
                     name = os.path.basename(src).split('!')[-1].split('`')[0]
                     if os.path.isfile(os.path.join(out_dir, name + '.png')):
