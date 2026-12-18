@@ -23,6 +23,14 @@ namespace SkylandersSound
 	// when Pitch is left at 1 so rapid hits don't sound machine-gunned.
 	SKYLANDERS_CONQUEST_API void PlayAt(const UObject* WorldContext, const TCHAR* Name, const FVector& Location, float Volume = 1.0f, float Pitch = 1.0f);
 
+	// ---- Category volumes (Settings > Audio) ----
+	// 0..1 multipliers from USkylandersGameSettings, read at play time. World
+	// sounds use SfxVolume, 2D interface/announcer cues use UIVolume; both sit
+	// under the engine-wide master volume. Call sites that play a USoundBase
+	// directly through UGameplayStatics pass SfxVolume() as their volume.
+	SKYLANDERS_CONQUEST_API float SfxVolume();
+	SKYLANDERS_CONQUEST_API float UIVolume();
+
 	// Non-spatialized one-shot (UI, announcer cues).
 	SKYLANDERS_CONQUEST_API void Play2D(const UObject* WorldContext, const TCHAR* Name, float Volume = 1.0f);
 

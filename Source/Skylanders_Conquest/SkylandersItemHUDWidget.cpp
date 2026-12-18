@@ -1,6 +1,7 @@
 // Skylanders Conquest - Item HUD Widget Implementation
 
 #include "SkylandersItemHUDWidget.h"
+#include "SkylandersUIStyle.h"
 #include "SkylandersCharacter.h"
 #include "SkylandersItemCatalog.h"
 #include "Components/TextBlock.h"
@@ -68,6 +69,9 @@ void USkylandersItemHUDWidget::NativeOnInitialized()
 		SlotLabels[i] = Label;
 		SlotBorders[i] = ItemBorder;
 	}
+
+	// Settings > Interface (HUD scale)
+	SkylandersUI::ApplyHUDLayout(this);
 }
 
 void USkylandersItemHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)

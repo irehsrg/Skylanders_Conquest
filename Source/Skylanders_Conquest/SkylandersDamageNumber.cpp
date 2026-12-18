@@ -4,6 +4,7 @@
 #include "Components/TextRenderComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Camera/CameraComponent.h"
+#include "SkylandersGameSettings.h"
 
 ASkylandersDamageNumber::ASkylandersDamageNumber()
 {
@@ -34,6 +35,19 @@ ASkylandersDamageNumber::ASkylandersDamageNumber()
 void ASkylandersDamageNumber::SetDamageNumber(float Damage, FColor Color, bool bLargeText)
 {
 	if (!TextComponent) return;
+
+	// Settings > Gameplay > damage numbers. Hidden and short-lived rather than
+	// destroyed here, because callers still hold the pointer they just spawned.
+	// Text labels (SetTextLabel) are not damage numbers and still show.
+	if (const USkylandersGameSettings* Prefs = USkylandersGameSettings::Get())
+	{
+		if (!Prefs->bShowDamageNumbers)
+		{
+			SetActorHiddenInGame(true);
+			SetLifeSpan(0.05f);
+			return;
+		}
+	}
 
 	// Set the damage text
 	int32 DamageInt = FMath::RoundToInt(Damage);

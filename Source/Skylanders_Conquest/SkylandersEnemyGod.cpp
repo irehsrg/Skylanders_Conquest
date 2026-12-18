@@ -1,6 +1,7 @@
 // Skylanders Conquest - AI-Controlled Enemy God Implementation
 
 #include "SkylandersEnemyGod.h"
+#include "SkylandersTeamColors.h"
 #include "SkylandersSpriteFX.h"
 #include "SkylandersSmokeTest.h"
 #include "SkylandersSoundLibrary.h"
@@ -185,8 +186,7 @@ void ASkylandersEnemyGod::BeginPlay()
 	// Team color: enemy red, friendly ally blue. Build from BasicShapeMaterial
 	// explicitly — the cylinder's default slot is the engine DefaultMaterial, which
 	// has no "Color" parameter (so the tint was silently ignored -> gray gods).
-	const FLinearColor TeamColor = (Team == ETowerTeam::Enemy)
-		? FLinearColor(0.85f, 0.12f, 0.12f) : FLinearColor(0.15f, 0.4f, 1.0f);
+	const FLinearColor TeamColor = SkylandersTeam::Color(Team);
 	if (UMaterialInterface* BaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial")))
 	{
 		if (BodyMesh)
@@ -828,6 +828,9 @@ void ASkylandersEnemyGod::ApplyGodModel()
 
 	// Real body replaces the placeholder cylinder
 	if (BodyMesh) BodyMesh->SetVisibility(false);
+
+	// The same Skylander can be on either side, so mark the model itself.
+	SkylandersTeam::ApplyRim(GetMesh(), Team);
 }
 
 void ASkylandersEnemyGod::MoveToPoint(const FVector& Dest, float AcceptRadius, float FallbackScale)
@@ -1981,7 +1984,7 @@ void ASkylandersEnemyGod::Die()
 	// Play death sound
 	if (DeathSound)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, DeathSound, GetActorLocation());
+		UGameplayStatics::PlaySoundAtLocation(this, DeathSound, GetActorLocation(), SkylandersSound::SfxVolume());
 	}
 
 	if (USkylandersAnnouncerWidget::ClaimFirstBlood(this))
@@ -2193,10 +2196,10 @@ void ASkylandersEnemyGod::UpdateHealthBar()
 	float Pct = (EffMaxHealth > 0.0f) ? (CurrentHealth / EffMaxHealth) : 0.0f;
 	CachedHealthBar->SetPercent(Pct);
 
-	// Purple/magenta bar color for the god
-	FLinearColor BarColor = FLinearColor(0.7f, 0.1f, 0.9f, 1.0f); // Magenta/purple
-	if (Pct < 0.3f) BarColor = FLinearColor(0.9f, 0.1f, 0.1f, 1.0f); // Red when low
-	CachedHealthBar->SetFillColorAndOpacity(BarColor);
+	// Team colour, and no hue change when low: every god used to share one
+	// magenta bar that turned red at low health, so a dying ally looked like an enemy.
+	CachedHealthBar->SetFillColorAndOpacity(SkylandersTeam::BarColor(Team));
+	CachedNameText->SetColorAndOpacity(FSlateColor(SkylandersTeam::TextColor(Team)));
 
 	FString HealthStr = FString::Printf(TEXT("%.0f/%.0f"), CurrentHealth, EffMaxHealth);
 	CachedHealthText->SetText(FText::FromString(HealthStr));

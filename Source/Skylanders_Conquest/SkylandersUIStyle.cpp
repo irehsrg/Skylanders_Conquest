@@ -5,7 +5,18 @@
 #include "Components/Button.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
+#include "Components/CanvasPanel.h"
+#include "Components/CanvasPanelSlot.h"
+#include "Blueprint/UserWidget.h"
+#include "Blueprint/WidgetBlueprintLibrary.h"
 #include "Blueprint/WidgetTree.h"
+#include "SkylandersGameSettings.h"
+#include "SkylandersInventoryWidget.h"
+#include "SkylandersItemHUDWidget.h"
+#include "SkylandersKillFeedWidget.h"
+#include "SkylandersMainHUDWidget.h"
+#include "SkylandersMatchStatusWidget.h"
+#include "SkylandersMinimapWidget.h"
 #include "Fonts/SlateFontInfo.h"
 #include "Styling/SlateBrush.h"
 #include "Styling/SlateTypes.h"
@@ -167,5 +178,76 @@ namespace SkylandersUI
 			Brush->OutlineSettings.Width = bOn ? 2.0f : 1.0f;
 		}
 		Btn->SetStyle(Style);
+	}
+
+	void ScaleRootChildren(UUserWidget* Widget, float Scale)
+	{
+		if (!Widget) return;
+		UCanvasPanel* Root = Cast<UCanvasPanel>(Widget->GetRootWidget());
+		if (!Root) return;
+
+		for (int32 i = 0; i < Root->GetChildrenCount(); i++)
+		{
+			UWidget* Child = Root->GetChildAt(i);
+			if (!Child) continue;
+			// A render transform, not a layout change: nothing inside the panel
+			// has to know about the scale (minimap dot maths, bar widths, ...).
+			if (const UCanvasPanelSlot* ChildSlot = Cast<UCanvasPanelSlot>(Child->Slot))
+			{
+				Child->SetRenderTransformPivot(ChildSlot->GetAlignment());
+			}
+			Child->SetRenderScale(FVector2D(Scale, Scale));
+		}
+	}
+
+	void ApplyHUDLayout(UUserWidget* Widget)
+	{
+		const USkylandersGameSettings* Prefs = USkylandersGameSettings::Get();
+		if (!Widget || !Prefs) return;
+
+		const float HUDScale = FMath::Clamp(Prefs->HUDScale,
+			USkylandersGameSettings::MinHUDScale, USkylandersGameSettings::MaxHUDScale);
+		const float MapScale = FMath::Clamp(Prefs->MinimapScale,
+			USkylandersGameSettings::MinMinimapScale, USkylandersGameSettings::MaxMinimapScale);
+
+		if (Widget->IsA<USkylandersMinimapWidget>())
+		{
+			ScaleRootChildren(Widget, MapScale);
+		}
+		else if (Widget->IsA<USkylandersKillFeedWidget>())
+		{
+			// The feed hangs under the minimap, so it follows the minimap's bottom
+			// edge (minimap: 60 px from the top, MinimapSize + 4 px frame).
+			if (UCanvasPanel* Root = Cast<UCanvasPanel>(Widget->GetRootWidget()))
+			{
+				if (Root->GetChildrenCount() > 0 && Root->GetChildAt(0))
+				{
+					if (UCanvasPanelSlot* FeedSlot = Cast<UCanvasPanelSlot>(Root->GetChildAt(0)->Slot))
+					{
+						FeedSlot->SetPosition(FVector2D(-30.0f,
+							56.0f + (USkylandersMinimapWidget::MinimapSize + 4.0f) * MapScale));
+					}
+				}
+			}
+			ScaleRootChildren(Widget, HUDScale);
+			Widget->SetVisibility(Prefs->bShowKillFeed
+				? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+		}
+		else if (Widget->IsA<USkylandersMainHUDWidget>() || Widget->IsA<USkylandersMatchStatusWidget>()
+			|| Widget->IsA<USkylandersItemHUDWidget>() || Widget->IsA<USkylandersInventoryWidget>())
+		{
+			ScaleRootChildren(Widget, HUDScale);
+		}
+	}
+
+	void RefreshHUDLayout(const UObject* WorldContext)
+	{
+		if (!WorldContext) return;
+		TArray<UUserWidget*> Found;
+		UWidgetBlueprintLibrary::GetAllWidgetsOfClass(WorldContext, Found, UUserWidget::StaticClass(), true);
+		for (UUserWidget* Widget : Found)
+		{
+			ApplyHUDLayout(Widget);
+		}
 	}
 }

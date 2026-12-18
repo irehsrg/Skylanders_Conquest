@@ -1,6 +1,7 @@
 // Skylanders Conquest - Inventory HUD Widget Implementation
 
 #include "SkylandersInventoryWidget.h"
+#include "SkylandersUIStyle.h"
 #include "Components/TextBlock.h"
 #include "Components/Border.h"
 #include "Components/VerticalBox.h"
@@ -81,4 +82,7 @@ void USkylandersInventoryWidget::NativeOnInitialized()
 			SlotTexts[Idx] = SlotText;
 		}
 	}
+
+	// Settings > Interface (HUD scale)
+	SkylandersUI::ApplyHUDLayout(this);
 }

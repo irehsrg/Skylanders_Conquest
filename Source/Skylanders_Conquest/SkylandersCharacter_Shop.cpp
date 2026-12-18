@@ -45,6 +45,7 @@
 #include "SkylandersScoreboardWidget.h"
 #include "SkylandersPauseMenuWidget.h"
 #include "SkylandersGameSettings.h"
+#include "SkylandersSoundLibrary.h"
 #include "SkylandersKillFeedWidget.h"
 #include "SkylandersMatchStatusWidget.h"
 #include "SkylandersTelemetry.h"
@@ -228,7 +229,7 @@ bool ASkylandersCharacter::BuyItem(int32 ItemID)
 	// Play item buy sound
 	if (ItemBuySound)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, ItemBuySound, GetActorLocation());
+		UGameplayStatics::PlaySoundAtLocation(this, ItemBuySound, GetActorLocation(), SkylandersSound::SfxVolume());
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("Bought %s for %d gold (slot %d). Gold remaining: %d"),
@@ -380,6 +381,26 @@ void ASkylandersCharacter::LevelUpAbility(int32 AbilityIndex)
 
 	UE_LOG(LogTemp, Log, TEXT("Ability %d (%s) leveled to rank %d. Points remaining: %d"),
 		AbilityIndex, *AbilityNames[AbilityIndex], AbilityLevels[AbilityIndex], AbilityPoints);
+}
+
+void ASkylandersCharacter::TryAutoLevelAbilities()
+{
+	const USkylandersGameSettings* Prefs = USkylandersGameSettings::Get();
+	if (!Prefs || !Prefs->bAutoLevelAbilities) return;
+
+	// Bounded by the points held: every pass spends one or stops
+	for (int32 Guard = AbilityPoints; Guard > 0 && AbilityPoints > 0; Guard--)
+	{
+		// The ultimate first whenever its level gate is open, else the lowest-rank
+		// basic ability (ties go to the lower key), so the kit levels evenly.
+		int32 Pick = CanLevelAbility(3) ? 3 : -1;
+		for (int32 i = 0; i < 3 && Pick != 3; i++)
+		{
+			if (CanLevelAbility(i) && (Pick < 0 || AbilityLevels[i] < AbilityLevels[Pick])) Pick = i;
+		}
+		if (Pick < 0) break;
+		LevelUpAbility(Pick);
+	}
 }
 
 bool ASkylandersCharacter::CanLevelAbility(int32 AbilityIndex) const

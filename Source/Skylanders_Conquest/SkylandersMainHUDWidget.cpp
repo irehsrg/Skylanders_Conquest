@@ -239,6 +239,9 @@ void USkylandersMainHUDWidget::NativeOnInitialized()
 		GoldSlot->SetPosition(FVector2D(-10.0f, 16.0f));
 		GoldSlot->SetAutoSize(true);
 	}
+
+	// Settings > Interface (HUD scale)
+	SkylandersUI::ApplyHUDLayout(this);
 }
 
 UWidget* USkylandersMainHUDWidget::BuildVitalsBar(UWidgetTree* Tree, float Height, FLinearColor Fill, FLinearColor Highlight,

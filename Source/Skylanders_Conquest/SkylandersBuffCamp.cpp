@@ -516,7 +516,7 @@ void ASkylandersBuffCamp::Die()
 	// Play death sound
 	if (DeathSound)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, DeathSound, GetActorLocation());
+		UGameplayStatics::PlaySoundAtLocation(this, DeathSound, GetActorLocation(), SkylandersSound::SfxVolume());
 	}
 
 	// Reward killing player with XP and coins, and apply buff

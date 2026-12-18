@@ -1,6 +1,7 @@
 // Skylanders Conquest - Minimap Widget Implementation
 
 #include "SkylandersMinimapWidget.h"
+#include "SkylandersUIStyle.h"
 #include "Components/Border.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
@@ -61,6 +62,9 @@ void USkylandersMinimapWidget::NativeOnInitialized()
 	}
 
 	ActiveDotCount = 0;
+
+	// Settings > Interface (scale, minimap size, feed on/off)
+	SkylandersUI::ApplyHUDLayout(this);
 }
 
 void USkylandersMinimapWidget::PlaceDot(int32& Index, FVector WorldPos, FLinearColor Color, FVector2D Size)

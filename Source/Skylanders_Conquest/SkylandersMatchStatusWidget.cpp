@@ -1,6 +1,7 @@
 // Skylanders Conquest - Match Status Bar Implementation
 
 #include "SkylandersMatchStatusWidget.h"
+#include "SkylandersUIStyle.h"
 #include "SkylandersCharacter.h"
 #include "SkylandersEnemyGod.h"
 #include "Components/CanvasPanel.h"
@@ -65,6 +66,9 @@ void USkylandersMatchStatusWidget::NativeOnInitialized()
 	RedGoldText = MakeStatusText(WidgetTree, 17, FLinearColor(1.0f, 0.4f, 0.35f));
 	RedGoldText->SetText(FText::FromString(TEXT("0")));
 	AddCell(RedGoldText, 10.0f);
+
+	// Settings > Interface (HUD scale)
+	SkylandersUI::ApplyHUDLayout(this);
 }
 
 void USkylandersMatchStatusWidget::NativeTick(const FGeometry& MyGeometry, float DeltaTime)

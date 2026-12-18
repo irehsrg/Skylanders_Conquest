@@ -12,6 +12,18 @@
 
 namespace SkylandersSound
 {
+	float SfxVolume()
+	{
+		const USkylandersGameSettings* Prefs = USkylandersGameSettings::Get();
+		return Prefs ? FMath::Clamp(Prefs->SfxVolume, 0.0f, 1.0f) : 1.0f;
+	}
+
+	float UIVolume()
+	{
+		const USkylandersGameSettings* Prefs = USkylandersGameSettings::Get();
+		return Prefs ? FMath::Clamp(Prefs->UIVolume, 0.0f, 1.0f) : 1.0f;
+	}
+
 	USoundBase* Get(const TCHAR* Name)
 	{
 		if (!Name || !*Name) return nullptr;
@@ -51,7 +63,10 @@ namespace SkylandersSound
 		{
 			Pitch = FMath::FRandRange(0.94f, 1.06f);
 		}
-		UGameplayStatics::PlaySoundAtLocation(WorldContext, Sound, Location, Volume, Pitch);
+		// A muted category plays nothing at all rather than a silent voice
+		const float Category = SfxVolume();
+		if (Category <= 0.0f) return;
+		UGameplayStatics::PlaySoundAtLocation(WorldContext, Sound, Location, Volume * Category, Pitch);
 		SKY_COUNT("sound_play");
 	}
 
@@ -60,7 +75,9 @@ namespace SkylandersSound
 		if (!WorldContext) return;
 		USoundBase* Sound = Get(Name);
 		if (!Sound) return;
-		UGameplayStatics::PlaySound2D(WorldContext, Sound, Volume);
+		const float Category = UIVolume();
+		if (Category <= 0.0f) return;
+		UGameplayStatics::PlaySound2D(WorldContext, Sound, Volume * Category);
 		SKY_COUNT("sound_play");
 	}
 
@@ -84,7 +101,9 @@ namespace SkylandersSound
 		{
 			if (USoundBase* Own = GetVariant(Key + TEXT("_hit")))
 			{
-				UGameplayStatics::PlaySoundAtLocation(Instigator, Own, Location, bHeavy ? 1.0f : 0.85f,
+				const float Category = SfxVolume();
+				if (Category <= 0.0f) return;
+				UGameplayStatics::PlaySoundAtLocation(Instigator, Own, Location, (bHeavy ? 1.0f : 0.85f) * Category,
 					FMath::FRandRange(0.95f, 1.05f));
 				SKY_COUNT("sound_play");
 				return;
@@ -167,7 +186,9 @@ namespace SkylandersSound
 		if (!Key.IsEmpty()) Sound = GetVariant(Key + TEXT("_") + Event);
 		if (!Sound) Sound = Fallback;
 		if (!Sound) return;
-		UGameplayStatics::PlaySoundAtLocation(Unit, Sound, Location, Volume, FMath::FRandRange(0.97f, 1.03f));
+		const float Category = SfxVolume();
+		if (Category <= 0.0f) return;
+		UGameplayStatics::PlaySoundAtLocation(Unit, Sound, Location, Volume * Category, FMath::FRandRange(0.97f, 1.03f));
 		SKY_COUNT("sound_play");
 	}
 }

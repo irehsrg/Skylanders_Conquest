@@ -297,12 +297,15 @@ void ASkylandersCharacter::LevelUp()
 	// Play level up sound
 	if (LevelUpSound)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, LevelUpSound, GetActorLocation());
+		UGameplayStatics::PlaySoundAtLocation(this, LevelUpSound, GetActorLocation(), SkylandersSound::SfxVolume());
 	}
 
 	USkylandersKillFeedWidget::Post(this,
 		FString::Printf(TEXT("Level %d! %d skill point%s (Alt+1-4 or F1-F4)"), PlayerLevel, AbilityPoints, AbilityPoints == 1 ? TEXT("") : TEXT("s")),
 		FLinearColor(1.0f, 0.85f, 0.2f));
+
+	// Settings > Gameplay > auto-level (no-op when off)
+	TryAutoLevelAbilities();
 
 	UpdateHUD();
 }
@@ -364,7 +367,7 @@ void ASkylandersCharacter::Die()
 	// Play death sound
 	if (DeathSound)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, DeathSound, GetActorLocation());
+		UGameplayStatics::PlaySoundAtLocation(this, DeathSound, GetActorLocation(), SkylandersSound::SfxVolume());
 	}
 
 	// Play death animation

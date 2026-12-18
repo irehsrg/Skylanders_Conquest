@@ -260,6 +260,11 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Abilities")
 	void LevelUpAbility(int32 AbilityIndex);
 
+	// Settings > Gameplay > "auto-level abilities": spends every held skill point,
+	// the ultimate whenever it can rank up, else the lowest-rank basic ability.
+	// A no-op while the option is off, so it is safe to call after any point gain.
+	void TryAutoLevelAbilities();
+
 	UFUNCTION(BlueprintCallable, Category = "Abilities")
 	bool CanLevelAbility(int32 AbilityIndex) const;
 
@@ -753,6 +758,13 @@ protected:
 
 	// True while a ground ability is being aimed (blocks the instant re-cast)
 	bool IsAimingAbility() const { return AimingAbilityIndex >= 0; }
+
+	// Right click: drops the targeter without casting (any casting mode)
+	void CancelAbilityAim();
+
+	// Left click under Normal casting: casts the ability whose targeter is up.
+	// Returns true when the click was used for that, so it is not also a basic attack.
+	bool ConfirmAbilityAim();
 
 	// Updates the ground line + circle to the current aim point
 	void UpdateAimTargeter();
