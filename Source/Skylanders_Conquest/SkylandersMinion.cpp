@@ -193,8 +193,11 @@ void ASkylandersMinion::BeginPlay()
 	if (USkeletalMeshComponent* MeshComp = GetMesh())
 	{
 		const bool bRanged = (MinionType == EMinionType::Ranged);
-		const TCHAR* Folder = bRanged ? TEXT("Scorpion") : TEXT("CrockWarrior");
-		const float Scale   = bRanged ? 0.403f : 0.207f;
+		// 2026-12-18: real enemies converted from the game dump with their own
+		// animations (Chompy 97 tall, troll 275 tall at scale 1), replacing
+		// CrockWarrior / Scorpion which turned out to be playable characters too.
+		const TCHAR* Folder = bRanged ? TEXT("Troll_Blaster") : TEXT("Chompy_Minion");
+		const float Scale   = bRanged ? 0.36f : 0.80f;
 		const float MeshZ   = -30.0f;
 
 		const FString MeshPath = FString::Printf(TEXT("/Game/Characters/%s/Models/%s"), Folder, Folder);
@@ -208,10 +211,8 @@ void ASkylandersMinion::BeginPlay()
 			MeshComp->SetAnimInstanceClass(USkylandersSimpleAnimInstance::StaticClass());
 			if (USkylandersSimpleAnimInstance* Simple = Cast<USkylandersSimpleAnimInstance>(MeshComp->GetAnimInstance()))
 			{
-				Simple->IdleAnim = LoadObject<UAnimSequenceBase>(nullptr,
-					*FString::Printf(TEXT("/Game/Characters/%s/Animations/drive_idle"), Folder));
-				Simple->RunAnim = LoadObject<UAnimSequenceBase>(nullptr,
-					*FString::Printf(TEXT("/Game/Characters/%s/Animations/drive_run"), Folder));
+				Simple->IdleAnim = FSkylandersCombatAnims::LoadLocomotion(Folder, false);
+				Simple->RunAnim = FSkylandersCombatAnims::LoadLocomotion(Folder, true);
 			}
 			CombatAnims.Load(Folder);
 			// The tinted capsule would now be inside the model, so flatten it into a

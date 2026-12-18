@@ -1,4 +1,4 @@
-// Skylanders Conquest - Team colours and the team rim glow
+﻿// Skylanders Conquest - Team colours and the team rim glow
 
 #include "SkylandersTeamColors.h"
 #include "Components/MeshComponent.h"
@@ -48,7 +48,7 @@ namespace SkylandersTeam
 		if (!Mid) return;
 		// Additive, so push a little past 1 to survive bright textures and daylight.
 		// Much higher and small models (minions) turn into solid colour blobs.
-		Mid->SetVectorParameterValue(FName("Color"), Color(Team) * 1.7f);
+		Mid->SetVectorParameterValue(FName("Color"), Color(Team) * 1.15f);
 		Mesh->SetOverlayMaterial(Mid);
 
 		if (Rims().Num() > 256)

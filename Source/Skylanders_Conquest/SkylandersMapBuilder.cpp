@@ -425,13 +425,13 @@ void ASkylandersMapBuilder::BuildMap()
 	};
 
 	// Team mana buffs mirror across X=0 (both in the north jungle, one per side)
-	BlueBlueBuff = SpawnCamp(FVector(-5800, 2800, 75), TEXT("Blue Buff"), EBuffType::Mana, 1.0f, 0.0f, 0.0f, 0, TEXT("Shaman"));
-	RedBlueBuff = SpawnCamp(FVector(5800, 2800, 75), TEXT("Blue Buff"), EBuffType::Mana, 1.0f, 0.0f, 0.0f, 0, TEXT("Shaman"));
+	BlueBlueBuff = SpawnCamp(FVector(-5800, 2800, 75), TEXT("Blue Buff"), EBuffType::Mana, 1.0f, 0.0f, 0.0f, 0, TEXT("Zapper_Heavy"));
+	RedBlueBuff = SpawnCamp(FVector(5800, 2800, 75), TEXT("Blue Buff"), EBuffType::Mana, 1.0f, 0.0f, 0.0f, 0, TEXT("Zapper_Heavy"));
 	// Neutral objectives on the center line (x=0) — equidistant / contested
-	DamageCamp = SpawnCamp(FVector(0, -1600, 75), TEXT("Damage Buff"), EBuffType::Damage, 1.25f, 0.0f, 0.0f, 0, TEXT("GraveClobberer"));
-	BullDemonKing = SpawnCamp(FVector(0, 3400, 75), TEXT("Golden Queen"), EBuffType::Damage, 1.50f, 2500.0f, 200.0f, 150, TEXT("GoldenQueen"));
+	DamageCamp = SpawnCamp(FVector(0, -1600, 75), TEXT("Damage Buff"), EBuffType::Damage, 1.25f, 0.0f, 0.0f, 0, TEXT("Troll_Brute"));
+	BullDemonKing = SpawnCamp(FVector(0, 3400, 75), TEXT("Rat Brute"), EBuffType::Damage, 1.50f, 2500.0f, 200.0f, 150, TEXT("Rat_Brute"));
 	if (BullDemonKing) BullDemonKing->AttackDamage = 150.0f; // the big objective should hit like one
-	MidCamp = SpawnCamp(FVector(0, -3400, 75), TEXT("Bad Juju"), EBuffType::None, 1.0f, 300.0f, 80.0f, 40, TEXT("BadJuju"));
+	MidCamp = SpawnCamp(FVector(0, -3400, 75), TEXT("Sky Raider"), EBuffType::None, 1.0f, 300.0f, 80.0f, 40, TEXT("CastleHeavy"));
 
 	// Set dressing last among the static pieces: it steers clear of everything above
 	SpawnDressing(WalkCircles, Corrs, PX, PY, Cell, TerrainTop);

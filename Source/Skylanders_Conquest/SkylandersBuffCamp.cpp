@@ -138,6 +138,11 @@ void ASkylandersBuffCamp::BeginPlay()
 			{ TEXT("GoldenQueen"),    1.00f, -75.0f },
 			{ TEXT("BadJuju"),        1.00f, -75.0f },
 			{ TEXT("GraveClobberer"), 0.70f, -75.0f },
+			// Real enemies from the game dump, ~410-480 tall at scale 1
+			{ TEXT("Rat_Brute"),      0.62f, -75.0f },
+			{ TEXT("Troll_Brute"),    0.50f, -75.0f },
+			{ TEXT("CastleHeavy"),    0.48f, -75.0f },
+			{ TEXT("Zapper_Heavy"),   0.52f, -75.0f },
 		};
 
 		const FCampModelDef* Def = nullptr;
@@ -157,10 +162,8 @@ void ASkylandersBuffCamp::BeginPlay()
 				CampMesh->SetAnimInstanceClass(USkylandersSimpleAnimInstance::StaticClass());
 				if (USkylandersSimpleAnimInstance* Simple = Cast<USkylandersSimpleAnimInstance>(CampMesh->GetAnimInstance()))
 				{
-					Simple->IdleAnim = LoadObject<UAnimSequenceBase>(nullptr,
-						*FString::Printf(TEXT("/Game/Characters/%s/Animations/drive_idle"), Def->Key));
-					Simple->RunAnim = LoadObject<UAnimSequenceBase>(nullptr,
-						*FString::Printf(TEXT("/Game/Characters/%s/Animations/drive_run"), Def->Key));
+					Simple->IdleAnim = FSkylandersCombatAnims::LoadLocomotion(Def->Key, false);
+					Simple->RunAnim = FSkylandersCombatAnims::LoadLocomotion(Def->Key, true);
 				}
 				CombatAnims.Load(Def->Key);
 				// Hide the sphere but keep it collidable (it owns the damage volume)
@@ -235,7 +238,7 @@ void ASkylandersBuffCamp::Tick(float DeltaTime)
 		// Ring color per camp: mana=cyan, red/damage buff=rose-red (distinct from
 		// the enemy tower red), harpies=gold, Bull Demon King=black.
 		FColor RingColor;
-		if (CampName.Equals(TEXT("Golden Queen")))
+		if (CampName.Equals(TEXT("Rat Brute")))
 		{
 			RingColor = FColor::Black;
 		}

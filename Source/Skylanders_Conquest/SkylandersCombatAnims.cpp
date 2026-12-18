@@ -12,6 +12,9 @@ namespace
 		const TCHAR* Folder;
 		const TCHAR* Attack;
 		const TCHAR* Ability; // nullptr = reuse the attack clip
+		// Real enemies' attacks are whole-body clips (a Chompy IS its bite); the
+		// Skylander rips have "_partial" clips made for layering over a run.
+		bool bFullBodyAttack = false;
 	};
 
 	// Keep in sync with Scripts/ImportCombatAnims.py (it imports exactly these).
@@ -29,7 +32,14 @@ namespace
 		// Lane minions
 		{ TEXT("CrockWarrior"),   TEXT("attack_smashattack"),                 nullptr },
 		{ TEXT("Scorpion"),       TEXT("attack_poisonlob_l_partial"),         nullptr },
+		{ TEXT("Chompy_Minion"),  TEXT("attack01"),                           nullptr, true },
+		{ TEXT("Troll_Blaster"),  TEXT("attack_fire"),                        nullptr, true },
+		{ TEXT("Rat_Melee"),      TEXT("attack_mallet_swing"),                nullptr, true },
 		// Jungle camps
+		{ TEXT("Rat_Brute"),      TEXT("attack"),                             TEXT("attack_pounce"), true },
+		{ TEXT("Troll_Brute"),    TEXT("attack"),                             TEXT("attack_smashfire"), true },
+		{ TEXT("CastleHeavy"),    TEXT("attack_mallet_swing"),                TEXT("attack_mallet_overhand"), true },
+		{ TEXT("Zapper_Heavy"),   TEXT("attack_slam"),                        nullptr, true },
 		{ TEXT("Shaman"),         TEXT("attack_wolf_partial"),                nullptr },
 		{ TEXT("GoldenQueen"),    TEXT("attack_primary_a"),                   nullptr },
 		{ TEXT("BadJuju"),        TEXT("attack_blades_01"),                   nullptr },
@@ -50,6 +60,12 @@ namespace
 	}
 }
 
+UAnimSequenceBase* FSkylandersCombatAnims::LoadLocomotion(const FString& Folder, bool bRun)
+{
+	if (UAnimSequenceBase* Clip = LoadClip(Folder, bRun ? TEXT("drive_run") : TEXT("drive_idle"))) return Clip;
+	return LoadClip(Folder, bRun ? TEXT("run") : TEXT("idle"));
+}
+
 void FSkylandersCombatAnims::Load(const FString& Folder)
 {
 	for (const FCombatAnimDef& Def : Defs)
@@ -59,9 +75,12 @@ void FSkylandersCombatAnims::Load(const FString& Folder)
 		Attack = LoadClip(Folder, Def.Attack);
 		Ability = Def.Ability ? LoadClip(Folder, Def.Ability) : nullptr;
 		if (!Ability) Ability = Attack;
-		// Every rip names these two the same way
+		bFullBodyAttack = Def.bFullBodyAttack;
+		// The Skylander rips name these two one way, the game's own enemies another
 		Hit = LoadClip(Folder, TEXT("takehit_groundfront"));
+		if (!Hit) Hit = LoadClip(Folder, TEXT("takehit_high"));
 		Death = LoadClip(Folder, TEXT("knockaway_back"));
+		if (!Death) Death = LoadClip(Folder, TEXT("death"));
 		return;
 	}
 }
@@ -71,7 +90,8 @@ void FSkylandersCombatAnims::PlayAttack(USkeletalMeshComponent* Mesh, float Play
 	USkylandersSimpleAnimInstance* Simple = SimpleOf(Mesh);
 	if (Simple && Attack && !Simple->IsFullBodyAnimPlaying())
 	{
-		Simple->PlayUpperBodyAnim(Attack, PlayRate);
+		if (bFullBodyAttack) Simple->PlayFullBodyAnim(Attack, PlayRate);
+		else Simple->PlayUpperBodyAnim(Attack, PlayRate);
 	}
 }
 
@@ -93,7 +113,8 @@ void FSkylandersCombatAnims::PlayHit(USkeletalMeshComponent* Mesh, float WorldTi
 	if (Simple->IsFullBodyAnimPlaying() || Simple->IsUpperBodyAnimPlaying()) return;
 
 	LastHitTime = WorldTime;
-	Simple->PlayUpperBodyAnim(Hit, 1.2f);
+	if (bFullBodyAttack) Simple->PlayFullBodyAnim(Hit, 1.4f);
+	else Simple->PlayUpperBodyAnim(Hit, 1.2f);
 }
 
 float FSkylandersCombatAnims::PlayDeath(USkeletalMeshComponent* Mesh) const
