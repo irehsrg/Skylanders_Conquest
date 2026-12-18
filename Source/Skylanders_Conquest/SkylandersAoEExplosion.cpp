@@ -1,6 +1,7 @@
 // Skylanders Conquest - AoE Explosion Implementation
 
 #include "SkylandersAoEExplosion.h"
+#include "SkylandersSpriteFX.h"
 #include "SkylandersEnemy.h"
 #include "SkylandersMinion.h"
 #include "SkylandersBuffCamp.h"
@@ -98,34 +99,7 @@ void ASkylandersAoEExplosion::Detonate()
 	UE_LOG(LogTemp, Log, TEXT("AoE Explosion detonated at %s! Radius: %.0f, Damage: %.0f"),
 		*GetActorLocation().ToString(), ExplosionRadius, DamageAmount);
 
-	// Explosion visual - spawned orange sphere that auto-destroys
-	{
-		FActorSpawnParameters ExpVFXParams;
-		ExpVFXParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		AActor* ExpVFX = GetWorld()->SpawnActor<AActor>(AActor::StaticClass(), GetActorLocation(), FRotator::ZeroRotator, ExpVFXParams);
-		if (ExpVFX)
-		{
-			UStaticMeshComponent* ExpMesh = NewObject<UStaticMeshComponent>(ExpVFX);
-			ExpVFX->SetRootComponent(ExpMesh);
-			ExpMesh->RegisterComponent();
-			ExpVFX->SetActorLocation(GetActorLocation()); // A fresh root discards the spawn transform (the VFX would draw at the map origin)
-			UStaticMesh* SphereMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere"));
-			if (SphereMesh) ExpMesh->SetStaticMesh(SphereMesh);
-			// Sphere default radius = 50, scale to ExplosionRadius
-			float ExpScale = ExplosionRadius / 50.0f;
-			ExpMesh->SetWorldScale3D(FVector(ExpScale));
-			ExpMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			ExpMesh->SetCastShadow(false);
-			UMaterialInterface* ExpBaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial"));
-			if (ExpBaseMat)
-			{
-				UMaterialInstanceDynamic* ExpDynMat = UMaterialInstanceDynamic::Create(ExpBaseMat, ExpVFX);
-				ExpDynMat->SetVectorParameterValue(FName("Color"), FLinearColor(1.0f, 0.6f, 0.0f)); // Orange explosion
-				ExpMesh->SetMaterial(0, ExpDynMat);
-			}
-			ExpVFX->SetLifeSpan(0.5f); // Auto-destroy after 0.5s
-		}
-	}
+	ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::Explosion, GetActorLocation(), ExplosionRadius / 300.0f);
 
 	// Find all enemies in radius
 	TArray<AActor*> AllEnemies;

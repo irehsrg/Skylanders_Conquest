@@ -62,7 +62,7 @@ def mip_chain(w, h, block_bytes, levels):
     return total
 
 
-def convert(path, out_dir, do_repair=False):
+def convert(path, out_dir, do_repair=False, keep_alpha=False):
     igz = Igz(open(path, 'rb').read())
     info = image_info(igz)
     if not info:
@@ -95,7 +95,8 @@ def convert(path, out_dir, do_repair=False):
     # RGB, not RGBA: these are opaque ground surfaces, and DXT1's 1-bit alpha
     # otherwise punches transparent texels through that read as black in the
     # unlit ground material.
-    im = Image.open(dds).convert('RGB')
+    # keep_alpha: effect textures carry their shape in the alpha channel.
+    im = Image.open(dds).convert('RGBA' if keep_alpha else 'RGB')
     os.remove(dds)
 
     # Those "defective rows at the bottom" were the EXTRACTION BUG, not a

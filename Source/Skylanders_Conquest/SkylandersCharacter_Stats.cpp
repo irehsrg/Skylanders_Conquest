@@ -5,6 +5,7 @@
 // Damage, healing, mana, gold, XP/levels, death and respawn.
 
 #include "SkylandersCharacter.h"
+#include "SkylandersSpriteFX.h"
 #include "SkylandersEnemyGod.h"
 #include "SkylandersSmokeTest.h"
 #include "SkylandersHitFlash.h"
@@ -264,6 +265,7 @@ void ASkylandersCharacter::AddXP(float Amount)
 void ASkylandersCharacter::LevelUp()
 {
 	PlayerLevel++;
+	ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::LevelUp, GetActorLocation());
 
 	// Increase max stats
 	float OldMaxHealth = MaxHealth;

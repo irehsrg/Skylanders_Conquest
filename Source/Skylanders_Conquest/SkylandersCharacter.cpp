@@ -8,6 +8,7 @@
 //   SkylandersCharacter_Shop.cpp       shop, items, ability leveling
 //   SkylandersCharacter_Abilities.cpp  targeting, firing, recall, kit helpers, aiming
 #include "SkylandersCharacter.h"
+#include "SkylandersSpriteFX.h"
 #include "SkylandersCameraShake.h"
 #include "SkylandersSmokeTest.h"
 #include "Camera/CameraComponent.h"
@@ -1003,10 +1004,7 @@ void ASkylandersCharacter::TickYamatoCharge(float DeltaTime)
 
 			// Big visual explosion - red sphere that auto-destroys
 			// (sphere default radius = 50, scale to YamatoRange)
-			SpawnColoredMeshVFX(TEXT("/Engine/BasicShapes/Sphere"),
-				BlastCenter, FRotator::ZeroRotator,
-				FVector(YamatoRange / 50.0f),
-				FLinearColor(1.0f, 0.2f, 0.0f), 1.0f);
+			ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::Explosion, BlastCenter, YamatoRange / 300.0f);
 
 			// Scale Yamato damage with power (20x power scaling for ultimate)
 			// Ultimate rank scaling: at rank 1 = 60%, rank 5 = 100%

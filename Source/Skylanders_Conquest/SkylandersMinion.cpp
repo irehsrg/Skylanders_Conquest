@@ -1,6 +1,7 @@
 // Skylanders Conquest - Minion Implementation
 
 #include "SkylandersMinion.h"
+#include "SkylandersSpriteFX.h"
 #include "SkylandersSmokeTest.h"
 #include "SkylandersHitFlash.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -724,6 +725,7 @@ void ASkylandersMinion::Die()
 	if (BodyMesh) BodyMesh->SetVisibility(false); // team ring
 
 	const float DeathLinger = CombatAnims.PlayDeath(GetMesh());
+	ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::DeathPuff, GetActorLocation(), 0.7f);
 	if (DeathLinger <= 0.0f)
 	{
 		SetActorHiddenInGame(true);

@@ -1,6 +1,7 @@
 // Skylanders Conquest - Spyro Implementation
 
 #include "SkylandersSpyroCharacter.h"
+#include "SkylandersSpriteFX.h"
 #include "SkylandersKillFeedWidget.h"
 #include "SkylandersSimpleAnimInstance.h"
 #include "SkylandersCameraShake.h"
@@ -297,6 +298,7 @@ void ASkylandersSpyroCharacter::FinishCharge()
 		ChargeStart + ChargeDir * (PathLength * 0.5f), ChargeDir.Rotation(),
 		FVector(PathLength / 100.0f, (RamWidth * 2.0f) / 100.0f, 0.1f),
 		SpyroPurple, 0.4f);
+	ASkylandersSpriteFX::Spawn(this, ESkyFX::FireBurst, ChargeStart, 0.7f);
 
 	int32 HitCount = DamageEnemiesInLine(ChargeStart, ChargeDir, PathLength, RamWidth, RamDamage);
 	UE_LOG(LogTemp, Log, TEXT("Charge rammed %d targets for %.0f damage"), HitCount, RamDamage);
@@ -376,8 +378,9 @@ void ASkylandersSpyroCharacter::FinishComet()
 	float ImpactDamage = GetEffectivePower() * 2.8f * RankScale;
 	const FVector Impact = GetActorLocation();
 
-	SpawnColoredMeshVFX(TEXT("/Engine/BasicShapes/Sphere"),
-		Impact, FRotator::ZeroRotator, FVector(ImpactRadius / 50.0f), SpyroFire, 0.35f);
+	ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::FireBurst, Impact, ImpactRadius / 220.0f);
+	ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::GroundShock, Impact, ImpactRadius / 350.0f,
+		FLinearColor(1.0f, 0.7f, 0.4f));
 	SpawnColoredMeshVFX(TEXT("/Engine/BasicShapes/Cylinder"),
 		Impact - FVector(0, 0, 30.0f), FRotator::ZeroRotator,
 		FVector(ImpactRadius / 50.0f, ImpactRadius / 50.0f, 0.04f), SpyroFireCore, 0.5f);
@@ -451,8 +454,9 @@ void ASkylandersSpyroCharacter::ReleaseDaybringer()
 	// Two stacked wedges (wide orange sheet, hot narrow core) plus a flash
 	SpawnFireCone(Mouth, Dir, FlameRange, FlameRange * 0.9f, 60.0f, SpyroFire, 0.9f);
 	SpawnFireCone(Mouth + FVector(0, 0, 10.0f), Dir, FlameRange * 0.8f, FlameRange * 0.35f, 40.0f, SpyroFireCore, 0.9f);
-	SpawnColoredMeshVFX(TEXT("/Engine/BasicShapes/Sphere"),
-		Mouth, FRotator::ZeroRotator, FVector(3.0f), SpyroFireCore, 0.4f);
+	ASkylandersSpriteFX::Spawn(this, ESkyFX::FireBurst, Mouth, 0.8f);
+	ASkylandersSpriteFX::Spawn(this, ESkyFX::FireBurst, Mouth + Dir * (FlameRange * 0.45f), 1.2f);
+	ASkylandersSpriteFX::Spawn(this, ESkyFX::FireBurst, Mouth + Dir * (FlameRange * 0.85f), 1.5f);
 
 	int32 HitCount = DamageEnemiesInCone(Mouth, Dir, FlameRange, 0.35f, FlameDamage, 0.0f);
 	UE_LOG(LogTemp, Warning, TEXT("DAYBRINGER FLAME hit %d targets for %.0f damage!"), HitCount, FlameDamage);
