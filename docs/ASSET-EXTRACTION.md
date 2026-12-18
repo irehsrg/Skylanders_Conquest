@@ -547,3 +547,32 @@ namespace(17) and `.GetFolder` for traversal.
 - After merging a PR whose branch added Content, `git checkout master` leaves the
   assets untracked and blocks the pull — verify they're in `origin/master`, delete
   the local copies, then pull.
+
+## Actors with animations straight from the dump (2026-12-18)
+
+The Havok `.hka` bundles are decoded, so any actor in the dump converts with its
+skeleton, skin weights, textures and its own named clips. This supersedes the
+"actors blocked / animations undecoded" notes above.
+
+- Format: Havok packfile `hk_2014.1.0-r1`, 64-bit LE. One `hkaAnimationContainer`
+  per actor holding every clip as `hkaSplineCompressedAnimation`. Clip names live
+  in a second "skeleton" called `animTable` (its bone names are the clip names,
+  in clip order). Havok is metres; model files are inches, Z-up, facing +X.
+- `Scripts/hka_anim.py` reads them (`--info <file.hka>` lists clips). The spline
+  decompressor is a Python port of PredatorCZ/HavokLib (GPLv3).
+- `python Scripts/igz_actor.py <outDir> <actor.igz> [--hka f] [--clips idle,run]`
+  writes a GLB (mesh, skeleton, textures, all clips), PNGs and a report.
+- `blender -b --factory-startup -P Scripts/blender_actor_export.py -- <glb> <outDir>`
+  writes `<Name>.fbx` plus `anims/<Name>@<clip>.fbx`.
+- `Scripts/ImportEnemies.py` (run in the LIVE editor) imports those into
+  `/Game/Characters/<Name>/` with material instances of
+  `/Game/Characters/Enemies/M_EnemyBody`. FBX lands at the right size (cm), feet
+  at the origin, upright; no fix-up needed.
+- Clips marked `full_body: false` in the report (`*_partial`, `attack_in`,
+  `takehit_back`) animate only some bones and T-pose the rest if played alone.
+- Converted: all 83 actors under `actors/2016/Enemies` + `actors/Minions`
+  (`D:\SkylandersExtract\converted\enemies_all`, contact sheets `_inventory_*.png`).
+  In game: Chompy_Minion / Troll_Blaster lane minions; Rat_Brute, Troll_Brute,
+  CastleHeavy, Zapper_Heavy jungle camps; Rat_Melee imported as a spare.
+- The same route should work for the playable Skylanders (`anims/Skylanders/*.hka`),
+  which would give them their full clip sets instead of the third-party rips.

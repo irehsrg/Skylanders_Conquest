@@ -31,6 +31,12 @@ struct FSkylandersCombatAnims
 	UPROPERTY(Transient)
 	TObjectPtr<UAnimSequenceBase> Death = nullptr;
 
+	/** Attack and flinch take the whole body instead of layering over the run. */
+	bool bFullBodyAttack = false;
+
+	/** Idle / run loop for a model: the Skylander rips call them drive_idle and drive_run, the game's enemies idle and run. */
+	static UAnimSequenceBase* LoadLocomotion(const FString& Folder, bool bRun);
+
 	/** Loads the clips for a /Game/Characters/<Folder> model. Unknown folders load nothing. */
 	void Load(const FString& Folder);
 
