@@ -127,11 +127,11 @@ void ASkylandersCharacter::TakeDamage_Custom(float DamageAmount, AActor* DamageC
 
 	float EffectiveMaxHP = MaxHealth + ItemBonusStats.MaxHealth;
 	CurrentHealth = FMath::Clamp(CurrentHealth - FinalDamage, 0.0f, EffectiveMaxHP);
-	USkylandersHitFlashComponent::Flash(this, FLinearColor(3.0f, 0.6f, 0.5f, 1.0f));
+	USkylandersHitFlashComponent::Flash(this, FLinearColor(7.0f, 1.2f, 1.0f, 1.0f));
 	SKY_COUNT("player_damage");
 	// Shake scales with the share of max HP lost: a quarter of the bar is a full light shake.
 	USkylandersCameraShakeLibrary::Shake(this, false,
-		FMath::Clamp(EffectiveMaxHP > 0.0f ? FinalDamage / EffectiveMaxHP * 4.0f : 1.0f, 0.3f, 1.0f));
+		FMath::Clamp(EffectiveMaxHP > 0.0f ? FinalDamage / EffectiveMaxHP * 4.0f : 1.0f, 0.35f, 1.0f));
 
 	// Spawn red damage number above player
 	FVector NumberLoc = GetActorLocation() + FVector(0.0f, 0.0f, 80.0f);
@@ -153,7 +153,27 @@ void ASkylandersCharacter::TakeDamage_Custom(float DamageAmount, AActor* DamageC
 	else
 	{
 		// Play hit reaction animation (only if still alive)
-		PlayAnimOnSlot(HitReactAnim, 1.5f, 0.05f, 0.15f);
+		USkylandersSimpleAnimInstance* Simple = Cast<USkylandersSimpleAnimInstance>(GetMesh()->GetAnimInstance());
+		if (!Simple)
+		{
+			// Trigger Happy: real AnimBP, montage slot
+			PlayAnimOnSlot(HitReactAnim, 1.5f, 0.05f, 0.15f);
+		}
+		else if (HitReactAnim)
+		{
+			// Code-driven characters flinch on the upper-body layer so the legs
+			// keep running. At most one flinch per 0.6s (minion waves and DoTs
+			// would otherwise restart it every tick), never over an ability /
+			// death clip, and never over a basic attack that is mid-swing.
+			const float Now = GetWorld()->GetTimeSeconds();
+			UAnimSequenceBase* UpperAnim = Simple->GetUpperBodyAnim();
+			const bool bAttackMidSwing = UpperAnim != nullptr && UpperAnim != HitReactAnim;
+			if (Now - LastHitReactTime >= 0.6f && !Simple->IsFullBodyAnimPlaying() && !bAttackMidSwing)
+			{
+				LastHitReactTime = Now;
+				Simple->PlayUpperBodyAnim(HitReactAnim, 1.5f);
+			}
+		}
 	}
 }
 
@@ -263,7 +283,7 @@ void ASkylandersCharacter::LevelUp()
 	}
 
 	// Keep the XP requirement in sync with the new level
-	XPToNextLevel = 100.0f + (PlayerLevel - 1) * 50.0f;
+	XPToNextLevel = 150.0f + (PlayerLevel - 1) * 75.0f;
 
 	// Grant 1 ability point per level
 	AbilityPoints++;
@@ -279,7 +299,7 @@ void ASkylandersCharacter::LevelUp()
 	}
 
 	USkylandersKillFeedWidget::Post(this,
-		FString::Printf(TEXT("Level %d! %d skill point%s (F1-F4)"), PlayerLevel, AbilityPoints, AbilityPoints == 1 ? TEXT("") : TEXT("s")),
+		FString::Printf(TEXT("Level %d! %d skill point%s (Alt+1-4 or F1-F4)"), PlayerLevel, AbilityPoints, AbilityPoints == 1 ? TEXT("") : TEXT("s")),
 		FLinearColor(1.0f, 0.85f, 0.2f));
 
 	UpdateHUD();
@@ -318,7 +338,7 @@ void ASkylandersCharacter::Die()
 		{
 			KillerGod->Kills++;
 			KillerGod->Gold += Bounty;
-			USkylandersKillFeedWidget::Post(this, FString::Printf(TEXT("%s slew you"), *KillerGod->GodName),
+			USkylandersKillFeedWidget::Post(this, FString::Printf(TEXT("You were slain by %s"), *KillerGod->GodName),
 				FLinearColor(1.0f, 0.4f, 0.35f));
 		}
 		else
@@ -357,12 +377,9 @@ void ASkylandersCharacter::Die()
 	bChargingYamato = false;
 	bMachineGunActive = false;
 
-	// Close UI that would be stuck open while input is disabled
-	CloseShop();
-	HideScoreboard();
-
-	// Disable input and movement
-	DisableInput(Cast<APlayerController>(GetController()));
+	// Input stays on while dead so the shop (B), skill points (F1-F4), the
+	// scoreboard and the pause menu keep working; movement, autos, abilities
+	// and recall each refuse while CurrentHealth <= 0.
 	GetCharacterMovement()->DisableMovement();
 
 	// Respawn time scales with level and match length (SMITE-like): 5s base
@@ -439,6 +456,7 @@ void ASkylandersCharacter::Respawn()
 	if (USkylandersSimpleAnimInstance* Simple = Cast<USkylandersSimpleAnimInstance>(GetMesh()->GetAnimInstance()))
 	{
 		Simple->StopFullBodyAnim();
+		Simple->StopUpperBodyAnim();
 	}
 
 	// Restore camera to self
@@ -448,9 +466,8 @@ void ASkylandersCharacter::Respawn()
 		PC->SetViewTargetWithBlend(this, 0.3f);
 	}
 
-	// Re-enable movement and input
+	// Re-enable movement (input was never disabled)
 	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
-	EnableInput(PC);
 
 	UpdateHUD();
 	FlushHUD();

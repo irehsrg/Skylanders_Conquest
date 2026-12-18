@@ -316,8 +316,8 @@ void ASkylandersMapBuilder::BuildMap()
 			Tw->AttackDamage = Dmg;
 			if (bPhoenix)
 			{
-				Tw->MaxHealth = 2500.0f;
-				Tw->CurrentHealth = 2500.0f;
+				Tw->MaxHealth = 3500.0f;
+				Tw->CurrentHealth = 3500.0f;
 				Tw->AttackRange = Range;
 				Tw->PhoenixRespawnTime = 180.0f;
 			}
@@ -336,7 +336,7 @@ void ASkylandersMapBuilder::BuildMap()
 		{
 			Ti->Team = Team;
 			Ti->TitanName = Name;
-			Ti->AttackDamage = 120.0f;
+			Ti->AttackDamage = 250.0f;
 			Ti->FinishSpawning(T);
 		}
 		return Ti;
@@ -356,14 +356,14 @@ void ASkylandersMapBuilder::BuildMap()
 	// spacing so the meshes don't overlap; spawn pulled well back from the Titan.
 	BlueSpawnArea = SpawnAreaFor(FVector(-11500, 0, 0), ETowerTeam::Friendly);
 	BlueTitan = SpawnTitanFor(FVector(-9500, 0, 150), ETowerTeam::Friendly, TEXT("Blue Titan"));
-	BluePhoenix = SpawnStructureTower(FVector(-7000, 0, 15), ETowerTeam::Friendly, TEXT("Blue Phoenix"), true, 100.0f, 1000.0f);
-	BlueTower = SpawnStructureTower(FVector(-3800, 300, 15), ETowerTeam::Friendly, TEXT("Blue Tower"), false, 50.0f, 0.0f);
+	BluePhoenix = SpawnStructureTower(FVector(-7000, 0, 15), ETowerTeam::Friendly, TEXT("Blue Phoenix"), true, 220.0f, 1000.0f);
+	BlueTower = SpawnStructureTower(FVector(-3800, 300, 15), ETowerTeam::Friendly, TEXT("Blue Tower"), false, 150.0f, 0.0f);
 
 	// Red (positive X): mirror
 	RedSpawnArea = SpawnAreaFor(FVector(11500, 0, 0), ETowerTeam::Enemy);
 	RedTitan = SpawnTitanFor(FVector(9500, 0, 150), ETowerTeam::Enemy, TEXT("Red Titan"));
-	RedPhoenix = SpawnStructureTower(FVector(7000, 0, 15), ETowerTeam::Enemy, TEXT("Red Phoenix"), true, 100.0f, 1000.0f);
-	RedTower = SpawnStructureTower(FVector(3800, 300, 15), ETowerTeam::Enemy, TEXT("Red Tower"), false, 50.0f, 0.0f); // mirror of blue tower
+	RedPhoenix = SpawnStructureTower(FVector(7000, 0, 15), ETowerTeam::Enemy, TEXT("Red Phoenix"), true, 220.0f, 1000.0f);
+	RedTower = SpawnStructureTower(FVector(3800, 300, 15), ETowerTeam::Enemy, TEXT("Red Tower"), false, 150.0f, 0.0f); // mirror of blue tower
 
 	// Minion spawners + lane waypoint paths (spawn -> enemy base)
 	BlueSpawner = World->SpawnActor<ASkylandersMinionSpawner>(
@@ -423,6 +423,7 @@ void ASkylandersMapBuilder::BuildMap()
 	// Neutral objectives on the center line (x=0) — equidistant / contested
 	DamageCamp = SpawnCamp(FVector(0, -1600, 75), TEXT("Damage Buff"), EBuffType::Damage, 1.25f, 0.0f, 0.0f, 0, TEXT("GraveClobberer"));
 	BullDemonKing = SpawnCamp(FVector(0, 3400, 75), TEXT("Golden Queen"), EBuffType::Damage, 1.50f, 2500.0f, 200.0f, 150, TEXT("GoldenQueen"));
+	if (BullDemonKing) BullDemonKing->AttackDamage = 150.0f; // the big objective should hit like one
 	MidCamp = SpawnCamp(FVector(0, -3400, 75), TEXT("Bad Juju"), EBuffType::None, 1.0f, 300.0f, 80.0f, 40, TEXT("BadJuju"));
 
 	// Set dressing last among the static pieces: it steers clear of everything above
@@ -448,10 +449,12 @@ void ASkylandersMapBuilder::BuildMap()
 		}
 	};
 
-	// Red team (enemies) near the red base (+X)
-	SpawnGod(FVector(7500, 0, 100), ETowerTeam::Enemy, TEXT("Kaos"), TEXT("KaosSensei"), EGodBuildArchetype::Assassin);
-	SpawnGod(FVector(8000, 700, 100), ETowerTeam::Enemy, TEXT("Cynder"), TEXT("Cynder"), EGodBuildArchetype::Tank);
-	SpawnGod(FVector(8000, -700, 100), ETowerTeam::Enemy, TEXT("Chompy Mage"), TEXT("ChompyMage"), EGodBuildArchetype::Bruiser);
+	// Every god starts (and so respawns and retreats, via BasePosition) inside
+	// its team's 500-unit spawn circle at X = +/-11500, around the centre
+	// crystal. Red mirrors blue: the player stands at (-11300, 0).
+	SpawnGod(FVector(11300, 0, 100), ETowerTeam::Enemy, TEXT("Kaos"), TEXT("KaosSensei"), EGodBuildArchetype::Assassin);
+	SpawnGod(FVector(11600, 300, 100), ETowerTeam::Enemy, TEXT("Cynder"), TEXT("Cynder"), EGodBuildArchetype::Tank);
+	SpawnGod(FVector(11600, -300, 100), ETowerTeam::Enemy, TEXT("Chompy Mage"), TEXT("ChompyMage"), EGodBuildArchetype::Bruiser);
 
 	// Blue team (AI allies) near the blue base (-X), fighting alongside the player.
 	// The two allies come from a pool in priority order, skipping whichever god
@@ -477,7 +480,7 @@ void ASkylandersMapBuilder::BuildMap()
 	{
 		PlayerPick = GI->SelectedCharacterID;
 	}
-	const FVector AllySpawns[] = { FVector(-8000, 700, 100), FVector(-8000, -700, 100) };
+	const FVector AllySpawns[] = { FVector(-11600, 300, 100), FVector(-11600, -300, 100) };
 	int32 AlliesSpawned = 0;
 	for (const FAllyPick& Pick : AllyPool)
 	{

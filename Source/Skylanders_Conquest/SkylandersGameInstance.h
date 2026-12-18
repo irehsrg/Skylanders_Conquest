@@ -26,6 +26,13 @@ public:
 	UPROPERTY(BlueprintReadWrite, Category = "Character Select")
 	FName SelectedCharacterID = TEXT("TriggerHappy");
 
+	// True once the front-end has been shown this session (set by the menu player
+	// controller), or when the launch explicitly skipped it (-SkyCharacter=, -SkyNoMenu,
+	// sky.SkipMenu). While false, the match game mode bounces to the main menu, so
+	// pressing Play with Joust open in the editor still starts at the menu.
+	UPROPERTY(BlueprintReadWrite, Category = "Front End")
+	bool bFrontEndSatisfied = false;
+
 	// Resolves the selection to a pawn class. Returns nullptr for TriggerHappy —
 	// his pawn is the Blueprint (BP_SkylandersCharacter_CPP) already set as the
 	// game mode's default, so callers fall back to that.

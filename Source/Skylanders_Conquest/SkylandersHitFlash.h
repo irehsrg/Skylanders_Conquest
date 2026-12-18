@@ -24,7 +24,7 @@ class SKYLANDERS_CONQUEST_API USkylandersHitFlashComponent : public UActorCompon
 public:
 	// Flash Target's meshes. Color is HDR (values above 1 glow). Default is a
 	// hot white; a critical hit can pass a warmer color.
-	static void Flash(AActor* Target, FLinearColor Color = FLinearColor(3.0f, 2.6f, 2.2f, 1.0f), float Duration = 0.09f);
+	static void Flash(AActor* Target, FLinearColor Color = FLinearColor(7.0f, 6.0f, 5.0f, 1.0f), float Duration = 0.15f);
 
 private:
 	void Begin(FLinearColor Color, float Duration);

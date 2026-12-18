@@ -4,6 +4,10 @@
 #include "Animation/AnimSequenceBase.h"
 #include "Animation/AnimationPoseData.h"
 #include "AnimationRuntime.h"
+#include "BoneContainer.h"
+#include "ReferenceSkeleton.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "GameFramework/Pawn.h"
 
 // ========== Game thread ==========
@@ -28,9 +32,209 @@ void USkylandersSimpleAnimInstance::StopFullBodyAnim()
 	bHoldOverrideLastFrame = false;
 }
 
+// ---------- Upper-body layer ----------
+
+// Blend in/out time of the override layers, in seconds (matches the 10/s
+// FInterpConstantTo rate used for both)
+static const float GOverrideBlendTime = 0.1f;
+
+static bool BoneNameContains(const FReferenceSkeleton& RefSkeleton, int32 BoneIndex, const TCHAR* Pattern)
+{
+	return RefSkeleton.GetBoneName(BoneIndex).ToString().Contains(Pattern, ESearchCase::IgnoreCase);
+}
+
+// Lowest-index (closest to the root) bone whose name contains Pattern
+static int32 FindFirstBoneContaining(const FReferenceSkeleton& RefSkeleton, const TCHAR* Pattern)
+{
+	const int32 NumBones = RefSkeleton.GetNum();
+	for (int32 BoneIndex = 0; BoneIndex < NumBones; ++BoneIndex)
+	{
+		if (BoneNameContains(RefSkeleton, BoneIndex, Pattern))
+		{
+			return BoneIndex;
+		}
+	}
+	return INDEX_NONE;
+}
+
+static bool IsBoneDescendantOf(const FReferenceSkeleton& RefSkeleton, int32 BoneIndex, int32 AncestorIndex)
+{
+	for (int32 Parent = RefSkeleton.GetParentIndex(BoneIndex); Parent != INDEX_NONE; Parent = RefSkeleton.GetParentIndex(Parent))
+	{
+		if (Parent == AncestorIndex)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+// Bone naming in the rips is not uniform (checked against the real skeletons):
+//   Bone-Spine / Bone-Spine1 / Bone_Spine1  Hex, Tree Rex, Stealth Elf, Spyro, Cynder,
+//                                           CrockWarrior, Scorpion, Shaman
+//   Bone_chest                              Kaos, Chompy Mage, Bad Juju
+//   Bone_rib                                Grave Clobberer
+//   no torso bone at all                    Golden Queen (Bone_breathe carries the head,
+//                                           the clavicles hang straight off the root)
+// So: spine, then chest, then torso, then rib; failing all of those, grow the mask
+// from every arm/neck/head chain instead of from one bone.
+void USkylandersSimpleAnimInstance::FindUpperBodyRootBones(const FReferenceSkeleton& RefSkeleton, FName ExplicitBone, TArray<FName>& OutBones)
+{
+	OutBones.Reset();
+	const int32 NumBones = RefSkeleton.GetNum();
+	if (NumBones <= 0)
+	{
+		return;
+	}
+
+	// Explicit choice wins when the skeleton really has that bone
+	if (!ExplicitBone.IsNone() && RefSkeleton.FindBoneIndex(ExplicitBone) != INDEX_NONE)
+	{
+		OutBones.Add(ExplicitBone);
+		return;
+	}
+
+	int32 TorsoIndex = FindFirstBoneContaining(RefSkeleton, TEXT("spine"));
+	if (TorsoIndex != INDEX_NONE)
+	{
+		// Quadrupeds (Spyro, Cynder): the spine and the pelvis are SIBLINGS under
+		// the root and the spine carries the front legs. Masking from the spine
+		// would freeze the front legs mid-gallop, so start at the neck instead
+		// (head-only attack/flinch, all four legs keep running). On the bipeds
+		// the pelvis is either absent or the spine's parent, so this never fires.
+		const int32 SpineParent = RefSkeleton.GetParentIndex(TorsoIndex);
+		bool bPelvisIsSibling = false;
+		int32 NeckIndex = INDEX_NONE;
+		for (int32 BoneIndex = 0; BoneIndex < NumBones; ++BoneIndex)
+		{
+			if (BoneIndex == TorsoIndex)
+			{
+				continue;
+			}
+			if (!bPelvisIsSibling && RefSkeleton.GetParentIndex(BoneIndex) == SpineParent
+				&& BoneNameContains(RefSkeleton, BoneIndex, TEXT("pelvis")))
+			{
+				bPelvisIsSibling = true;
+			}
+			if (NeckIndex == INDEX_NONE && BoneNameContains(RefSkeleton, BoneIndex, TEXT("neck"))
+				&& IsBoneDescendantOf(RefSkeleton, BoneIndex, TorsoIndex))
+			{
+				NeckIndex = BoneIndex;
+			}
+		}
+		if (bPelvisIsSibling && NeckIndex != INDEX_NONE)
+		{
+			TorsoIndex = NeckIndex;
+		}
+	}
+	if (TorsoIndex == INDEX_NONE) TorsoIndex = FindFirstBoneContaining(RefSkeleton, TEXT("chest"));
+	if (TorsoIndex == INDEX_NONE) TorsoIndex = FindFirstBoneContaining(RefSkeleton, TEXT("torso"));
+	if (TorsoIndex == INDEX_NONE) TorsoIndex = FindFirstBoneContaining(RefSkeleton, TEXT("rib"));
+
+	// The skeleton root itself would make the layer a full-body override that
+	// skips root pinning — treat that as "nothing usable"
+	if (TorsoIndex > 0)
+	{
+		OutBones.Add(RefSkeleton.GetBoneName(TorsoIndex));
+		return;
+	}
+
+	// No torso bone: take the top of every arm / neck / head chain
+	static const TCHAR* const ChainPatterns[] = {
+		TEXT("clavicle"), TEXT("shoulder"), TEXT("arm"), TEXT("neck"), TEXT("head"), TEXT("breathe"), TEXT("jaw")
+	};
+	TArray<bool> bCovered;
+	bCovered.Init(false, NumBones);
+	for (int32 BoneIndex = 1; BoneIndex < NumBones; ++BoneIndex)
+	{
+		const int32 Parent = RefSkeleton.GetParentIndex(BoneIndex);
+		if (Parent != INDEX_NONE && bCovered[Parent])
+		{
+			bCovered[BoneIndex] = true; // already under a chosen bone
+			continue;
+		}
+		for (const TCHAR* Pattern : ChainPatterns)
+		{
+			if (BoneNameContains(RefSkeleton, BoneIndex, Pattern))
+			{
+				bCovered[BoneIndex] = true;
+				OutBones.Add(RefSkeleton.GetBoneName(BoneIndex));
+				break;
+			}
+		}
+	}
+}
+
+void USkylandersSimpleAnimInstance::ResolveUpperBodyRoots()
+{
+	USkeletalMeshComponent* MeshComp = GetOwningComponent();
+	USkeletalMesh* Mesh = MeshComp ? MeshComp->GetSkeletalMeshAsset() : nullptr;
+	if (bUpperRootsResolved && UpperRootsResolvedForMesh.Get() == Mesh && UpperRootsResolvedForBone == UpperBodyRootBone)
+	{
+		return;
+	}
+	bUpperRootsResolved = true;
+	UpperRootsResolvedForMesh = Mesh;
+	UpperRootsResolvedForBone = UpperBodyRootBone;
+	ResolvedUpperRoots.Reset();
+	if (Mesh)
+	{
+		FindUpperBodyRootBones(Mesh->GetRefSkeleton(), UpperBodyRootBone, ResolvedUpperRoots);
+	}
+}
+
+void USkylandersSimpleAnimInstance::PlayUpperBodyAnim(UAnimSequenceBase* Anim, float PlayRate)
+{
+	if (!Anim) return;
+
+	// No spine-like bone on this skeleton: play it full body so callers never
+	// have to care which skeletons support the layer
+	ResolveUpperBodyRoots();
+	if (ResolvedUpperRoots.Num() == 0)
+	{
+		PlayFullBodyAnim(Anim, PlayRate, false);
+		return;
+	}
+
+	ActiveUpper = Anim;
+	UpperPoseSource = Anim;
+	UpperElapsed = 0.0f;
+	UpperPlayRate = FMath::Max(PlayRate, 0.01f);
+}
+
+void USkylandersSimpleAnimInstance::StopUpperBodyAnim()
+{
+	// UpperPoseSource stays so the layer blends out instead of popping
+	ActiveUpper = nullptr;
+}
+
 void USkylandersSimpleAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 {
 	Super::NativeUpdateAnimation(DeltaSeconds);
+
+	// Advance / expire the upper-body one-shot. It starts blending out a blend
+	// time before its end so the last frames ease back into idle/run.
+	float TargetUpperWeight = 0.0f;
+	if (ActiveUpper)
+	{
+		UpperElapsed += DeltaSeconds * UpperPlayRate;
+		const float UpperLength = ActiveUpper->GetPlayLength();
+		if (UpperElapsed >= UpperLength)
+		{
+			ActiveUpper = nullptr;
+		}
+		else if (UpperLength - UpperElapsed > GOverrideBlendTime * UpperPlayRate)
+		{
+			TargetUpperWeight = 1.0f;
+		}
+	}
+	UpperBlendWeight = FMath::FInterpConstantTo(UpperBlendWeight, TargetUpperWeight, DeltaSeconds, 1.0f / GOverrideBlendTime);
+	if (!ActiveUpper && UpperBlendWeight <= KINDA_SMALL_NUMBER)
+	{
+		UpperPoseSource = nullptr; // fully blended out
+		UpperBlendWeight = 0.0f;
+	}
+	ResolveUpperBodyRoots();
 
 	// Advance / expire the override
 	float TargetOverrideWeight = 0.0f;
@@ -72,6 +276,15 @@ void USkylandersSimpleAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	Proxy.OverrideWeight = OverrideBlendWeight;
 	Proxy.OverrideTime = OverrideElapsed;
 	Proxy.OverridePlayRate = ActivePlayRate;
+	Proxy.RunPlayRate = (RunAnimSpeed > 1.0f) ? FMath::Clamp(Speed / RunAnimSpeed, 0.6f, 1.75f) : 1.0f;
+	Proxy.UpperSequence = UpperPoseSource;
+	Proxy.UpperWeight = UpperBlendWeight;
+	Proxy.UpperTime = UpperElapsed;
+	if (Proxy.UpperRootBones != ResolvedUpperRoots)
+	{
+		Proxy.UpperRootBones = ResolvedUpperRoots;
+		Proxy.bUpperMaskDirty = true;
+	}
 }
 
 // ========== Worker thread (proxy) ==========
@@ -80,7 +293,7 @@ void FSkylandersSimpleAnimProxy::UpdateAnimationNode(const FAnimationUpdateConte
 {
 	const float Dt = InContext.GetDeltaTime();
 	IdleTime += Dt;
-	RunTime += Dt;
+	RunTime += Dt * RunPlayRate;
 }
 
 // The ripped animations bake world travel into the skeleton — sometimes on the
@@ -153,12 +366,50 @@ static void SampleLooping(UAnimSequenceBase* Sequence, float Time, FPoseContext&
 	LockRootBone(Sequence, Output, Cache);
 }
 
+// Builds the per-bone upper-body mask for the bones this LOD evaluates: 1 for
+// every bone named in UpperRootBones and everything below it, 0 elsewhere.
+void FSkylandersSimpleAnimProxy::RebuildUpperMaskIfNeeded(const FBoneContainer& InBones)
+{
+	const int32 NumBones = InBones.GetCompactPoseNumBones();
+	if (!bUpperMaskDirty && UpperMaskSerial == InBones.GetSerialNumber() && UpperMask.Num() == NumBones)
+	{
+		return;
+	}
+	bUpperMaskDirty = false;
+	UpperMaskSerial = InBones.GetSerialNumber();
+	UpperMask.Init(0.0f, NumBones);
+	UpperMaskRootIndices.Reset();
+	bUpperMaskHasBones = false;
+	if (UpperRootBones.Num() == 0)
+	{
+		return;
+	}
+
+	const FReferenceSkeleton& RefSkeleton = InBones.GetReferenceSkeleton();
+	const TArray<FBoneIndexType>& BoneIndices = InBones.GetBoneIndicesArray();
+	for (int32 Index = 0; Index < NumBones; ++Index)
+	{
+		// Parents always precede their children in the compact pose
+		const int32 ParentIndex = InBones.GetParentBoneIndex(FCompactPoseBoneIndex(Index)).GetInt();
+		if (UpperMask.IsValidIndex(ParentIndex) && UpperMask[ParentIndex] > 0.0f)
+		{
+			UpperMask[Index] = 1.0f;
+		}
+		else if (UpperRootBones.Contains(RefSkeleton.GetBoneName(static_cast<int32>(BoneIndices[Index]))))
+		{
+			UpperMask[Index] = 1.0f;
+			UpperMaskRootIndices.Add(Index);
+			bUpperMaskHasBones = true;
+		}
+	}
+}
+
 bool FSkylandersSimpleAnimProxy::Evaluate(FPoseContext& Output)
 {
 	const bool bHasIdle = IdleSequence != nullptr;
 	const bool bHasRun = RunSequence != nullptr;
 
-	if (!bHasIdle && !bHasRun && !OverrideSequence)
+	if (!bHasIdle && !bHasRun && !OverrideSequence && !UpperSequence)
 	{
 		Output.ResetToRefPose();
 		return true;
@@ -189,6 +440,58 @@ bool FSkylandersSimpleAnimProxy::Evaluate(FPoseContext& Output)
 	else
 	{
 		Locomotion.ResetToRefPose();
+	}
+
+	// --- Upper-body one-shot (basic attack / hit react) over locomotion ---
+	// Only the masked bones take the clip, so idle/run keeps driving the legs.
+	// Skipped while a full-body override fully covers it. The clip is sampled
+	// raw (no root/pelvis pinning, no RootFirstFrameCache entry): those bones
+	// are outside the mask, and the bones the mask STARTS at keep locomotion's
+	// translation, so travel baked into the clip can't pull the torso off the hips.
+	const bool bFullBodyCoversAll = OverrideSequence && OverrideWeight >= 1.0f - KINDA_SMALL_NUMBER;
+	if (UpperSequence && UpperWeight > KINDA_SMALL_NUMBER && !bFullBodyCoversAll)
+	{
+		RebuildUpperMaskIfNeeded(Output.Pose.GetBoneContainer());
+		const int32 NumBones = Locomotion.Pose.GetNumBones();
+		if (bUpperMaskHasBones && UpperMask.Num() == NumBones)
+		{
+			FPoseContext UpperPose(Output);
+			const float UpperLength = UpperSequence->GetPlayLength();
+			const float UpperSampleTime = FMath::Clamp(UpperTime, 0.0f, FMath::Max(UpperLength - 0.001f, 0.0f));
+			FAnimationPoseData UpperData(UpperPose);
+			FAnimExtractContext UpperExtract(static_cast<double>(UpperSampleTime), false);
+			UpperSequence->GetAnimationPose(UpperData, UpperExtract);
+
+			const float Weight = FMath::Clamp(UpperWeight, 0.0f, 1.0f);
+			const bool bFullWeight = Weight >= 1.0f - KINDA_SMALL_NUMBER;
+			if (UpperPose.Pose.GetNumBones() == NumBones)
+			{
+				for (int32 Index = 0; Index < NumBones; ++Index)
+				{
+					if (UpperMask[Index] <= 0.0f)
+					{
+						continue;
+					}
+					const FCompactPoseBoneIndex Bone(Index);
+					const FTransform Base = Locomotion.Pose[Bone];
+					const FTransform& Upper = UpperPose.Pose[Bone];
+					FTransform Result = Upper;
+					if (!bFullWeight)
+					{
+						FQuat Rotation = FQuat::FastLerp(Base.GetRotation(), Upper.GetRotation(), Weight);
+						Rotation.Normalize();
+						Result.SetRotation(Rotation);
+						Result.SetTranslation(FMath::Lerp(Base.GetTranslation(), Upper.GetTranslation(), Weight));
+						Result.SetScale3D(FMath::Lerp(Base.GetScale3D(), Upper.GetScale3D(), Weight));
+					}
+					if (UpperMaskRootIndices.Contains(Index))
+					{
+						Result.SetTranslation(Base.GetTranslation());
+					}
+					Locomotion.Pose[Bone] = Result;
+				}
+			}
+		}
 	}
 
 	// --- Full-body override (attack/ability/death), blended over locomotion ---

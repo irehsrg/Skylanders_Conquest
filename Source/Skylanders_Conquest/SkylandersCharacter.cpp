@@ -105,9 +105,14 @@ ASkylandersCharacter::ASkylandersCharacter()
 	// Create camera boom (spring arm) - SMITE-style camera
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(RootComponent);
-	CameraBoom->TargetArmLength = 450.0f;
+	// The pivot sits just above the head in WORLD space (TargetOffset) and the
+	// camera looks straight down the arm, so the character stays below the
+	// crosshair at every pitch. ApplyCameraSettings() re-derives all of this at
+	// BeginPlay from BaseCamera* x the player's camera settings.
+	CameraBoom->TargetArmLength = BaseCameraDistance;
 	CameraBoom->bUsePawnControlRotation = true;
-	CameraBoom->SocketOffset = FVector(0.0f, 0.0f, 100.0f);
+	CameraBoom->TargetOffset = FVector(0.0f, 0.0f, BaseCameraPivotHeight);
+	CameraBoom->SocketOffset = FVector::ZeroVector;
 	CameraBoom->bEnableCameraLag = true;
 	CameraBoom->CameraLagSpeed = 15.0f;
 
@@ -115,7 +120,6 @@ ASkylandersCharacter::ASkylandersCharacter()
 	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
-	FollowCamera->SetRelativeRotation(FRotator(-22.0f, 0.0f, 0.0f));
 	FollowCamera->FieldOfView = 90.0f;
 
 	// Configure character mesh - adjusted for Trigger Happy's smaller size
@@ -191,7 +195,9 @@ ASkylandersCharacter::ASkylandersCharacter()
 	AbilityNames[3] = TEXT("Yamato Cannon");
 
 	// Starting stats (applied in BeginPlay; subclasses set their own)
-	StartingMaxHealth = 100.0f;
+	// HP is on the AI gods' scale (600 at level 1): a god ability (~80) is
+	// 15-20% of the bar, so a kill takes several abilities, as in SMITE.
+	StartingMaxHealth = 350.0f;
 	StartingMaxMana = 100.0f;
 	StartingManaRegen = 5.0f;
 	StartingBasePower = 20.0f;
@@ -216,7 +222,7 @@ ASkylandersCharacter::ASkylandersCharacter()
 	MaxLevel = 20;
 
 	// Stat growth per level
-	HealthPerLevel = 20.0f;
+	HealthPerLevel = 70.0f;
 	ManaPerLevel = 15.0f;
 	ManaRegenPerLevel = 0.5f;
 
@@ -348,7 +354,7 @@ ASkylandersCharacter::ASkylandersCharacter()
 
 	// Base stats
 	BasePower = 20.0f; // Base auto attack damage, scales with level
-	HealthRegenRate = 1.6f; // ~HP8/s baseline (SMITE-like HP5 ≈ 8); boosted near fountain
+	HealthRegenRate = 5.0f; // ~1% of max HP per second, matching the gods' out-of-base regen
 
 	// Animation references (set in Blueprint Class Defaults after importing)
 	IdleLocomotionAnim = nullptr;
@@ -406,6 +412,22 @@ void ASkylandersCharacter::BeginPlay()
 		Prefs->ApplyAll();
 	}
 
+	// Camera: per-character base framing x the player's camera settings. Done at
+	// runtime because BP_SkylandersCharacter_CPP overrides the boom defaults.
+	ApplyCameraSettings();
+	CameraBoom->SetTickableWhenPaused(true); // settings sliders move the boom while paused
+	if (APlayerController* CamPC = Cast<APlayerController>(GetController()))
+	{
+		if (CamPC->PlayerCameraManager)
+		{
+			CamPC->PlayerCameraManager->ViewPitchMin = CameraMinPitch;
+			CamPC->PlayerCameraManager->ViewPitchMax = CameraMaxPitch;
+		}
+		FRotator Rot = CamPC->GetControlRotation();
+		Rot.Pitch = CameraDefaultPitch;
+		CamPC->SetControlRotation(Rot);
+	}
+
 	// Force correct stats (Blueprint defaults may override C++ constructor with garbage)
 	MaxHealth = StartingMaxHealth;
 	CurrentHealth = StartingMaxHealth;
@@ -431,7 +453,7 @@ void ASkylandersCharacter::BeginPlay()
 	CurrentMana = FMath::Min(CurrentMana, MaxMana);
 
 	// XP requirement must match the boosted starting level
-	XPToNextLevel = 100.0f + (PlayerLevel - 1) * 50.0f;
+	XPToNextLevel = 150.0f + (PlayerLevel - 1) * 75.0f;
 
 	// 3 ability points to spend (one per level)
 	AbilityPoints = 3;
@@ -689,7 +711,7 @@ void ASkylandersCharacter::BeginPlay()
 	if (AbilityPoints > 0)
 	{
 		USkylandersKillFeedWidget::Post(this,
-			FString::Printf(TEXT("%d skill points: F1-F4 to level abilities"), AbilityPoints), FLinearColor(1.0f, 0.85f, 0.2f));
+			FString::Printf(TEXT("%d skill points: Alt+1-4 or F1-F4 to level abilities"), AbilityPoints), FLinearColor(1.0f, 0.85f, 0.2f));
 	}
 
 	// Widgets exist now; show the starting stats without waiting for the first Tick
@@ -892,7 +914,7 @@ void ASkylandersCharacter::TickMachineGun(float DeltaTime)
 				{
 					// Machine gun damage scales with ability 3 rank
 					float Ability3RankScale = 0.6f + 0.08f * AbilityLevels[2];
-					float MGDmg = GetEffectivePower() * 0.5f * Ability3RankScale;
+					float MGDmg = GetEffectivePower() * 0.3f * Ability3RankScale;
 					bool bCrit = FMath::FRand() < ItemBonusStats.CritChance;
 					if (bCrit) MGDmg *= 2.0f;
 
@@ -942,6 +964,7 @@ void ASkylandersCharacter::TickYamatoCharge(float DeltaTime)
 				UStaticMeshComponent* ChargeMesh = NewObject<UStaticMeshComponent>(YamatoChargeVFX);
 				YamatoChargeVFX->SetRootComponent(ChargeMesh);
 				ChargeMesh->RegisterComponent();
+				YamatoChargeVFX->SetActorLocation(ChargeLoc); // A fresh root discards the spawn transform (the VFX would draw at the map origin)
 				UStaticMesh* SphereMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere"));
 				if (SphereMesh) ChargeMesh->SetStaticMesh(SphereMesh);
 				ChargeMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -988,7 +1011,7 @@ void ASkylandersCharacter::TickYamatoCharge(float DeltaTime)
 			// Scale Yamato damage with power (20x power scaling for ultimate)
 			// Ultimate rank scaling: at rank 1 = 60%, rank 5 = 100%
 			float UltRankScale = 0.5f + 0.10f * AbilityLevels[3];
-			float ScaledYamatoDmg = GetEffectivePower() * 20.0f * UltRankScale;
+			float ScaledYamatoDmg = GetEffectivePower() * 12.0f * UltRankScale;
 
 			// Close-range frontal cone (~70 degrees), closer targets take more damage
 			int32 HitCount = DamageEnemiesInCone(GetActorLocation(), GetActorForwardVector(),
@@ -1175,6 +1198,8 @@ void ASkylandersCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInpu
 	PlayerInputComponent->BindKey(EKeys::Three, IE_Released, this, &ASkylandersCharacter::AbilityReleased3);
 	PlayerInputComponent->BindKey(EKeys::Four, IE_Pressed, this, &ASkylandersCharacter::AbilityPressed4);
 	PlayerInputComponent->BindKey(EKeys::Four, IE_Released, this, &ASkylandersCharacter::AbilityReleased4);
+	PlayerInputComponent->BindKey(EKeys::MouseScrollUp, IE_Pressed, this, &ASkylandersCharacter::CameraZoomIn);
+	PlayerInputComponent->BindKey(EKeys::MouseScrollDown, IE_Pressed, this, &ASkylandersCharacter::CameraZoomOut);
 
 	if (UEnhancedInputComponent* EnhancedInputComponent = CastChecked<UEnhancedInputComponent>(PlayerInputComponent))
 	{
@@ -1242,6 +1267,7 @@ void ASkylandersCharacter::Move(const FInputActionValue& Value)
 {
 	FVector2D MovementVector = Value.Get<FVector2D>();
 
+	if (CurrentHealth <= 0.0f) return; // dead: input stays live for the shop only
 	if (Controller != nullptr)
 	{
 		const FRotator Rotation = Controller->GetControlRotation();
@@ -1263,22 +1289,67 @@ void ASkylandersCharacter::Look(const FInputActionValue& Value)
 	{
 		const USkylandersGameSettings* Prefs = USkylandersGameSettings::Get();
 		const float Sensitivity = Prefs ? Prefs->MouseSensitivity : 1.0f;
+		const float VerticalScale = Prefs ? Prefs->VerticalSensitivityScale : 1.0f;
+		const float InvertY = (Prefs && Prefs->bInvertY) ? -1.0f : 1.0f;
 
 		AddControllerYawInput(LookAxisVector.X * Sensitivity);
-		AddControllerPitchInput(LookAxisVector.Y * Sensitivity);
+		AddControllerPitchInput(LookAxisVector.Y * Sensitivity * VerticalScale * InvertY);
 
-		// Clamp pitch to SMITE-like range - camera always stays behind/above character
+		// Pitch limits (negative = looking down): the camera always stays behind and
+		// above the character. Re-asserted here because the camera manager may not
+		// exist yet when BeginPlay runs.
 		APlayerController* PC = Cast<APlayerController>(Controller);
 		if (PC && PC->PlayerCameraManager)
 		{
-			PC->PlayerCameraManager->ViewPitchMin = -20.0f; // Barely look up
-			PC->PlayerCameraManager->ViewPitchMax = 40.0f;  // Moderate look down
+			PC->PlayerCameraManager->ViewPitchMin = CameraMinPitch;
+			PC->PlayerCameraManager->ViewPitchMax = CameraMaxPitch;
 		}
 	}
 }
 
+// ========== CAMERA ==========
+
+void ASkylandersCharacter::ApplyCameraSettings()
+{
+	if (!CameraBoom || !FollowCamera) return;
+
+	const USkylandersGameSettings* Prefs = USkylandersGameSettings::Get();
+	const float DistanceScale = Prefs ? Prefs->CameraDistanceScale : 1.0f;
+	const float HeightScale = Prefs ? Prefs->CameraHeightScale : 1.0f;
+	const float FOV = Prefs ? Prefs->CameraFOV : 90.0f;
+
+	CameraBoom->TargetArmLength = BaseCameraDistance * DistanceScale;
+	CameraBoom->TargetOffset = FVector(0.0f, 0.0f, BaseCameraPivotHeight * HeightScale);
+	CameraBoom->SocketOffset = FVector::ZeroVector;
+	FollowCamera->SetRelativeRotation(FRotator::ZeroRotator);
+	FollowCamera->SetFieldOfView(FOV);
+}
+
+void ASkylandersCharacter::CameraZoomIn()  { NudgeCameraDistance(-0.1f); }
+void ASkylandersCharacter::CameraZoomOut() { NudgeCameraDistance(0.1f); }
+
+void ASkylandersCharacter::NudgeCameraDistance(float Delta)
+{
+	// The wheel scrolls the shop list while the shop is open
+	if (bIsShopOpen) return;
+
+	USkylandersGameSettings* Prefs = USkylandersGameSettings::Get();
+	if (!Prefs) return;
+
+	Prefs->CameraDistanceScale = FMath::Clamp(Prefs->CameraDistanceScale + Delta,
+		USkylandersGameSettings::MinCameraDistance, USkylandersGameSettings::MaxCameraDistance);
+	ApplyCameraSettings();
+
+	// Debounced save so a flick of the wheel is one ini write, not ten
+	GetWorldTimerManager().SetTimer(CameraSettingsSaveTimer, FTimerDelegate::CreateWeakLambda(this, []()
+	{
+		if (USkylandersGameSettings* P = USkylandersGameSettings::Get()) P->SaveConfig();
+	}), 1.0f, false);
+}
+
 void ASkylandersCharacter::Fire(const FInputActionValue& Value)
 {
+	if (CurrentHealth <= 0.0f) return;
 	FireProjectile();
 }
 

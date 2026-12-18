@@ -14,6 +14,11 @@ void USkylandersGameSettings::ApplyAll()
 {
 	MasterVolume = FMath::Clamp(MasterVolume, 0.0f, 1.0f);
 	MouseSensitivity = FMath::Clamp(MouseSensitivity, MinSensitivity, MaxSensitivity);
+	VerticalSensitivityScale = FMath::Clamp(VerticalSensitivityScale, MinVerticalSensitivity, MaxVerticalSensitivity);
+	CameraDistanceScale = FMath::Clamp(CameraDistanceScale, MinCameraDistance, MaxCameraDistance);
+	CameraHeightScale = FMath::Clamp(CameraHeightScale, MinCameraHeight, MaxCameraHeight);
+	CameraFOV = FMath::Clamp(CameraFOV, MinCameraFOV, MaxCameraFOV);
+	CameraShakeScale = FMath::Clamp(CameraShakeScale, 0.0f, MaxCameraShake);
 
 	FApp::SetVolumeMultiplier(MasterVolume);
 }

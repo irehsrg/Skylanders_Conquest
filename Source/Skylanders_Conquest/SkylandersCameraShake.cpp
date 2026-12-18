@@ -2,6 +2,7 @@
 
 #include "SkylandersCameraShake.h"
 #include "SkylandersSmokeTest.h"
+#include "SkylandersGameSettings.h"
 #include "Shakes/WaveOscillatorCameraShakePattern.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
@@ -31,7 +32,8 @@ USkylandersShake_Light::USkylandersShake_Light(const FObjectInitializer& ObjectI
 {
 	bSingleInstance = true; // rapid hits restart one shake instead of stacking
 	UWaveOscillatorCameraShakePattern* P = CreateDefaultSubobject<UWaveOscillatorCameraShakePattern>(TEXT("WavePattern"));
-	ConfigureShake(P, 0.18f, 0.02f, 0.12f, 0.6f, 2.0f, 22.0f);
+	// Playtest Nov 2026: 0.6 deg / 2 units read as nothing at all
+	ConfigureShake(P, 0.22f, 0.02f, 0.14f, 1.4f, 5.0f, 22.0f);
 	SetRootShakePattern(P);
 }
 
@@ -40,12 +42,16 @@ USkylandersShake_Heavy::USkylandersShake_Heavy(const FObjectInitializer& ObjectI
 {
 	bSingleInstance = true;
 	UWaveOscillatorCameraShakePattern* P = CreateDefaultSubobject<UWaveOscillatorCameraShakePattern>(TEXT("WavePattern"));
-	ConfigureShake(P, 0.45f, 0.03f, 0.25f, 2.2f, 8.0f, 14.0f);
+	ConfigureShake(P, 0.5f, 0.03f, 0.28f, 3.2f, 12.0f, 14.0f);
 	SetRootShakePattern(P);
 }
 
 void USkylandersCameraShakeLibrary::Shake(const UObject* WorldContext, bool bHeavy, float Scale)
 {
+	if (const USkylandersGameSettings* Prefs = USkylandersGameSettings::Get())
+	{
+		Scale *= Prefs->CameraShakeScale;
+	}
 	if (!WorldContext || Scale <= 0.0f) return;
 	APlayerController* PC = UGameplayStatics::GetPlayerController(WorldContext, 0);
 	if (!PC || !PC->PlayerCameraManager) return;

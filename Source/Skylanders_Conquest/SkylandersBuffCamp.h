@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "SkylandersCombatAnims.h"
 #include "SkylandersBuffCamp.generated.h"
 
 class UStaticMeshComponent;
@@ -146,6 +147,13 @@ public:
 	// ========== TIMERS ==========
 
 	FTimerHandle RespawnTimerHandle;
+
+	// Attack / hit / death clips for the real model
+	UPROPERTY(Transient)
+	FSkylandersCombatAnims CombatAnims;
+
+	// Keeps the body on screen for the death clip before it is hidden
+	FTimerHandle DeathHideTimerHandle;
 	FTimerHandle BuffTimerHandle;
 
 	// ========== HEALTH BAR CACHE ==========

@@ -18,6 +18,7 @@
 #include "Blueprint/UserWidget.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Engine/GameInstance.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
@@ -25,6 +26,10 @@
 #include "Misc/OutputDeviceRedirector.h"
 #include "Misc/Paths.h"
 #include "HAL/PlatformMisc.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Rendering/SkeletalMeshModel.h"
+#include "Rendering/SkeletalMeshLODModel.h"
 
 // Minimal JSON string escaping (FString::ReplaceCharWithEscapedChar escapes
 // single quotes too, which is not valid JSON).
@@ -156,6 +161,16 @@ bool USkylandersSmokeTestSubsystem::Tick(float DeltaTime)
 			}
 		}
 	}
+	if (!bGroundProbeDone && Elapsed >= GroundProbeAt)
+	{
+		bGroundProbeDone = true;
+		ProbeGrounding(World, /*bHeroes*/ true);
+	}
+	if (!bGroundProbeNpcDone && Elapsed >= GroundProbeNpcAt)
+	{
+		bGroundProbeNpcDone = true;
+		ProbeGrounding(World, /*bHeroes*/ false);
+	}
 	if (SinceSample >= 1.0f)
 	{
 		SinceSample = 0.0f;
@@ -167,6 +182,103 @@ bool USkylandersSmokeTestSubsystem::Tick(float DeltaTime)
 		return false;
 	}
 	return true;
+}
+
+void USkylandersSmokeTestSubsystem::ProbeGrounding(UWorld* World, bool bHeroes)
+{
+	// feet-floor: lowest animated bone minus the floor straight below the actor.
+	// ~0 is grounded; +N floats N units, -N is sunk. Heroes must sit within
+	// GroundTolerance; minions and camps are logged only (some rip idles hop).
+	static constexpr float GroundTolerance = 25.0f;
+	int32 Minions = 0;
+	for (TActorIterator<AActor> It(World); It; ++It)
+	{
+		AActor* A = *It;
+		const bool bHero = Cast<ASkylandersCharacter>(A) || Cast<ASkylandersEnemyGod>(A);
+		const bool bMinion = Cast<ASkylandersMinion>(A) != nullptr;
+		const bool bCamp = Cast<ASkylandersBuffCamp>(A) != nullptr;
+		if (bHeroes ? !bHero : (!bMinion && !bCamp)) continue;
+		if (bMinion && ++Minions > 2) continue; // two samples are enough
+		if (A->IsHidden()) continue;
+
+		USkeletalMeshComponent* Mesh = nullptr;
+		TInlineComponentArray<USkeletalMeshComponent*> Meshes;
+		A->GetComponents(Meshes);
+		for (USkeletalMeshComponent* M : Meshes)
+		{
+			if (M->GetSkeletalMeshAsset() && M->IsVisible()) { Mesh = M; break; }
+		}
+		if (!Mesh) continue;
+		// -nullrhi never renders, so force a pose evaluation before reading bones
+		Mesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+		Mesh->TickAnimation(0.0f, false);
+		Mesh->RefreshBoneTransforms();
+		Mesh->FinalizeBoneTransform();
+
+		// Lowest/highest skinned vertex in the current pose. Joints alone mislead:
+		// rips carry attach/placement helper bones far from the body, and toe
+		// joints sit inside thick feet (Tree Rex's are ~30 units up).
+		float MinZ = TNumericLimits<float>::Max(), MaxZ = -TNumericLimits<float>::Max();
+		FString Source = TEXT("bones");
+#if WITH_EDITORONLY_DATA
+		if (const FSkeletalMeshModel* Model = Mesh->GetSkeletalMeshAsset()->GetImportedModel())
+		{
+			if (Model->LODModels.Num() > 0)
+			{
+				TArray<FMatrix44f> RefToLocal;
+				Mesh->CacheRefToLocalMatrices(RefToLocal);
+				const FTransform ToWorld = Mesh->GetComponentTransform();
+				for (const FSkelMeshSection& Section : Model->LODModels[0].Sections)
+				{
+					for (int32 V = 0; V < Section.SoftVertices.Num(); V += 3)
+					{
+						const FSoftSkinVertex& Vert = Section.SoftVertices[V];
+						FVector3f P = FVector3f::ZeroVector;
+						float WSum = 0.0f;
+						for (int32 I = 0; I < MAX_TOTAL_INFLUENCES; ++I)
+						{
+							const float W = Vert.InfluenceWeights[I] / 65535.0f;
+							if (W <= 0.0f || !Section.BoneMap.IsValidIndex(Vert.InfluenceBones[I])) continue;
+							const int32 Bone = Section.BoneMap[Vert.InfluenceBones[I]];
+							if (!RefToLocal.IsValidIndex(Bone)) continue;
+							P += RefToLocal[Bone].TransformPosition(Vert.Position) * W;
+							WSum += W;
+						}
+						if (WSum <= 0.0f) continue;
+						const float Z = ToWorld.TransformPosition(FVector(P / WSum)).Z;
+						MinZ = FMath::Min(MinZ, Z);
+						MaxZ = FMath::Max(MaxZ, Z);
+					}
+				}
+				if (MinZ <= MaxZ) Source = TEXT("verts");
+			}
+		}
+#endif
+		if (MinZ > MaxZ)
+		{
+			for (int32 Bone = 0; Bone < Mesh->GetNumBones(); ++Bone)
+			{
+				const float Z = Mesh->GetBoneTransform(Bone).GetLocation().Z;
+				MinZ = FMath::Min(MinZ, Z);
+				MaxZ = FMath::Max(MaxZ, Z);
+			}
+		}
+		FHitResult Hit;
+		FCollisionQueryParams Params(TEXT("SmokeGround"), false, A);
+		const FVector Start = A->GetActorLocation();
+		if (!World->LineTraceSingleByChannel(Hit, Start, Start - FVector(0, 0, 3000), ECC_Visibility, Params))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[Smoke] ground %s: no floor under actor"), *A->GetName());
+			continue;
+		}
+		const float Gap = MinZ - Hit.ImpactPoint.Z;
+		UE_LOG(LogTemp, Warning, TEXT("[Smoke] ground %s: feet-floor=%.1f height=%.1f (%s)"), *A->GetName(), Gap, MaxZ - MinZ, *Source);
+		if (bHero && FMath::Abs(Gap) > GroundTolerance)
+		{
+			GroundFailures.Add(FString::Printf(TEXT("%s feet are %.0f units %s the floor"), *A->GetName(),
+				FMath::Abs(Gap), Gap > 0.0f ? TEXT("above") : TEXT("below")));
+		}
+	}
 }
 
 bool USkylandersSmokeTestSubsystem::TickUISmoke(UWorld* World)
@@ -643,6 +755,7 @@ TArray<FString> USkylandersSmokeTestSubsystem::EvaluateInvariants() const
 	TArray<FString> Failures;
 	auto C = [](const TCHAR* N) { const int32* V = Counters.Find(FName(N)); return V ? *V : 0; };
 	auto Require = [&](bool bOk, const FString& What) { if (!bOk) Failures.Add(What); };
+	Failures.Append(GroundFailures);
 
 	if (bUISmokeRequested)
 	{

@@ -17,4 +17,8 @@ public:
 	// Spawns the character picked on the menu (falls back to the Blueprint
 	// default pawn — Trigger Happy — when nothing else is selected)
 	virtual UClass* GetDefaultPawnClassForController_Implementation(AController* InController) override;
+
+	// Booting straight into a match map (PIE with Joust open) goes to the main
+	// menu first, unless the front-end was already seen or skipping was requested.
+	virtual void StartPlay() override;
 };

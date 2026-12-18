@@ -3,7 +3,7 @@
 # Usage:  .\Scripts\RunEditorPython.ps1 -Script Scripts\CreateHitFlashMaterial.py
 param(
     [Parameter(Mandatory = $true)][string]$Script,
-    [string]$Editor = "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
+    [string]$Editor = "C:\Users\ajoin\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 )
 
 $ProjectDir = Split-Path -Parent $PSScriptRoot

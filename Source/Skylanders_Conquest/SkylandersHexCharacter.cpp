@@ -30,8 +30,8 @@ ASkylandersHexCharacter::ASkylandersHexCharacter()
 	AbilityNames[3] = TEXT("Skull Storm");
 
 	// Mage statline: fragile, mana-rich, hits hard per shot
-	StartingMaxHealth = 90.0f;
-	HealthPerLevel = 17.0f;
+	StartingMaxHealth = 315.0f; // 3.5x pass, Nov 2026: player HP on the gods' scale
+	HealthPerLevel = 60.0f;
 	StartingMaxMana = 130.0f;
 	ManaPerLevel = 22.0f;
 	StartingManaRegen = 6.5f;
@@ -58,11 +58,8 @@ ASkylandersHexCharacter::ASkylandersHexCharacter()
 
 	// She hovers, so the base camera framed her too high with the crosshair below
 	// her. Raise the look point (like the giant-god camera) so she sits centered.
-	if (CameraBoom)
-	{
-		CameraBoom->TargetArmLength = 480.0f;
-		CameraBoom->SocketOffset = FVector(0.0f, 0.0f, 200.0f);
-	}
+	BaseCameraDistance = 410.0f;
+	BaseCameraPivotHeight = 113.0f;
 
 	// Ability tuning
 	Ability1_Cooldown = 7.0f;

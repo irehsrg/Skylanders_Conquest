@@ -111,7 +111,7 @@ ASkylandersEnemyGod::ASkylandersEnemyGod()
 	MoveSpeed = 450.0f;
 	AggroRange = 1200.0f;
 	Level = 1;
-	XPReward = 300.0f;
+	XPReward = 200.0f;
 	CoinReward = 150;
 	GodName = TEXT("Enemy God");
 	RespawnDelay = 15.0f;
@@ -124,7 +124,7 @@ ASkylandersEnemyGod::ASkylandersEnemyGod()
 	AttackTimer = 0.0f;
 	AbilityCooldownTimer = 8.0f;
 	GameTimeAccumulator = 0.0f;
-	LevelUpInterval = 60.0f;
+	LevelUpInterval = 50.0f;
 
 	// Inventory & Gold
 	Gold = 0;
@@ -241,23 +241,23 @@ void ASkylandersEnemyGod::Tick(float DeltaTime)
 
 	// === Scaling over time ===
 	GameTimeAccumulator += DeltaTime;
-	if (GameTimeAccumulator >= LevelUpInterval)
+	if (GameTimeAccumulator >= LevelUpInterval && Level < 20)
 	{
 		GameTimeAccumulator -= LevelUpInterval;
 		Level++;
-		MaxHealth += 50.0f;
-		CurrentHealth += 50.0f;
+		MaxHealth += 70.0f;
+		CurrentHealth += 70.0f;
 		AttackDamage += 3.0f;
 		BasePower += 2.0f;
 		// Attack speed scaling (cap at 0.4s minimum)
-		AttackCooldown = FMath::Max(0.4f, AttackCooldown - 0.03f);
+		AttackCooldown = FMath::Max(0.4f, AttackCooldown - 0.02f);
 		// Aggro range scaling (cap at 2000)
 		AggroRange = FMath::Min(2000.0f, AggroRange + 30.0f);
 		// Movement speed scaling (cap at 600)
 		MoveSpeed = FMath::Min(600.0f, MoveSpeed + 5.0f);
 		GetCharacterMovement()->MaxWalkSpeed = GetWalkSpeed();
 		// Scale rewards with level
-		XPReward = 300.0f + (Level - 1) * 30.0f;
+		XPReward = 200.0f + (Level - 1) * 20.0f;
 		CoinReward = 150 + (Level - 1) * 15;
 		UE_LOG(LogTemp, Warning, TEXT("Enemy God '%s' leveled up to %d! HP: %.0f, ATK: %.0f, Power: %.0f, AtkCD: %.2f, Aggro: %.0f, Speed: %.0f, Gold: %d"),
 			*GodName, Level, MaxHealth, AttackDamage, BasePower, AttackCooldown, AggroRange, MoveSpeed, Gold);
@@ -290,7 +290,7 @@ void ASkylandersEnemyGod::TickPassiveRegen(float DeltaTime)
 
 	// Boosted regen near base (fountain healing: 10% per second, like the player)
 	float DistToBase = FVector::Dist(GetActorLocation(), BasePosition);
-	float HpRegenRate = (DistToBase < 300.0f) ? 0.10f : 0.01f;
+	float HpRegenRate = (DistToBase < 300.0f) ? 0.10f : 0.005f;
 	float MpRegenRate = (DistToBase < 300.0f) ? 0.10f : 0.02f;
 
 	// Add item health regen bonus
@@ -762,8 +762,11 @@ void ASkylandersEnemyGod::ApplyGodModel()
 	if (GodModel.IsEmpty() || !GetMesh()) return; // keep the placeholder cylinder
 
 	// Per-character model table. Scale normalises each rip to roughly the god
-	// capsule height; MeshZ = -50 - (meshBottomZ * Scale) puts the model's feet on
-	// the capsule bottom (pivots sit at the model centre, and differ per rip).
+	// capsule height. The ripped animations put the feet at the skeleton origin
+	// (frame-0 bone poses, measured 2026-11-06: lowest bone Z 0-3 for every
+	// drive_idle), so MeshZ is the capsule bottom (-50) for all of them. The old
+	// values came from the bind-pose bounds, which are centred on the origin,
+	// and floated every god about half a capsule above its team ring.
 	struct FGodModelDef
 	{
 		const TCHAR* Key;
@@ -776,13 +779,13 @@ void ASkylandersEnemyGod::ApplyGodModel()
 	static const FGodModelDef Models[] =
 	{
 		// Key           Folder         Idle                        Run           Scale  MeshZ
-		{ TEXT("Spyro"),      TEXT("Spyro"),      TEXT("drive_modswap_pose01"), TEXT("drive_run"), 0.52f,   5.2f }, // no drive_idle in the rip
-		{ TEXT("StealthElf"), TEXT("StealthElf"), TEXT("drive_idle"),           TEXT("drive_run"), 1.20f,   3.5f },
-		{ TEXT("KaosSensei"), TEXT("KaosSensei"), TEXT("drive_idle"),           TEXT("drive_run"), 0.78f,   4.9f },
-		{ TEXT("ChompyMage"), TEXT("ChompyMage"), TEXT("drive_idle"),           TEXT("drive_run"), 0.53f,  -6.6f },
-		{ TEXT("Cynder"),     TEXT("Cynder"),     TEXT("drive_idle"),           TEXT("drive_run"), 0.53f,   5.1f },
-		{ TEXT("Hex"),        TEXT("Hex"),        TEXT("drive_idle"),           TEXT("drive_run"), 1.00f,  -2.7f },
-		{ TEXT("TreeRex"),    TEXT("TreeRex"),    TEXT("sequoiastampede_outwall"), TEXT("photosynthesiscannon_hold"), 0.55f, 78.8f },
+		{ TEXT("Spyro"),      TEXT("Spyro"),      TEXT("drive_modswap_pose01"), TEXT("drive_run"), 0.52f, -50.0f }, // no drive_idle in the rip
+		{ TEXT("StealthElf"), TEXT("StealthElf"), TEXT("drive_idle"),           TEXT("drive_run"), 1.20f, -50.0f },
+		{ TEXT("KaosSensei"), TEXT("KaosSensei"), TEXT("drive_idle"),           TEXT("drive_run"), 0.78f, -50.0f },
+		{ TEXT("ChompyMage"), TEXT("ChompyMage"), TEXT("drive_idle"),           TEXT("drive_run"), 0.53f, -50.0f },
+		{ TEXT("Cynder"),     TEXT("Cynder"),     TEXT("drive_idle"),           TEXT("drive_run"), 0.53f, -50.0f },
+		{ TEXT("Hex"),        TEXT("Hex"),        TEXT("drive_idle"),           TEXT("drive_run"), 1.00f, -50.0f },
+		{ TEXT("TreeRex"),    TEXT("TreeRex"),    TEXT("sequoiastampede_outwall"), TEXT("photosynthesiscannon_hold"), 0.55f, -50.0f },
 	};
 
 	const FGodModelDef* Def = nullptr;
@@ -819,6 +822,7 @@ void ASkylandersEnemyGod::ApplyGodModel()
 		Simple->IdleAnim = LoadObject<UAnimSequenceBase>(nullptr, *IdlePath);
 		Simple->RunAnim  = LoadObject<UAnimSequenceBase>(nullptr, *RunPath);
 	}
+	CombatAnims.Load(Def->Folder);
 
 	// Real body replaces the placeholder cylinder
 	if (BodyMesh) BodyMesh->SetVisibility(false);
@@ -1636,6 +1640,8 @@ void ASkylandersEnemyGod::PerformAttack(AActor* Target)
 {
 	if (!Target) return;
 
+	CombatAnims.PlayAttack(GetMesh());
+
 	// Play attack sound
 	if (AttackSound)
 	{
@@ -1673,6 +1679,7 @@ void ASkylandersEnemyGod::PerformAttack(AActor* Target)
 			UStaticMeshComponent* AtkBeamMesh = NewObject<UStaticMeshComponent>(AtkBeamVFX);
 			AtkBeamVFX->SetRootComponent(AtkBeamMesh);
 			AtkBeamMesh->RegisterComponent();
+			AtkBeamVFX->SetActorLocationAndRotation(BeamMid, BeamRot); // A fresh root discards the spawn transform (the VFX would draw at the map origin)
 			UStaticMesh* CubeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube"));
 			if (CubeMesh) AtkBeamMesh->SetStaticMesh(CubeMesh);
 			// Cube 100x100x100 default. X = length, Y/Z = thin beam
@@ -1792,9 +1799,13 @@ void ASkylandersEnemyGod::UseAbility(AActor* Target)
 		UGameplayStatics::PlaySoundAtLocation(this, AbilitySound, GetActorLocation());
 	}
 
+	CombatAnims.PlayAbility(GetMesh());
+
 	// Ability damage scales with effective power (base + items)
 	float EffPower = GetEffectivePower();
-	float BurstDamage = EffPower * (3.0f + Level * 0.5f);
+	// Linear in level: the old (3 + 0.5*Level) multiplier compounded with power
+	// growth and items into late-game one-shots.
+	float BurstDamage = EffPower * (2.5f + Level * 0.1f);
 
 	// Purple ability burst visual - spawned sphere that auto-destroys
 	{
@@ -1806,6 +1817,7 @@ void ASkylandersEnemyGod::UseAbility(AActor* Target)
 			UStaticMeshComponent* AbilMesh = NewObject<UStaticMeshComponent>(AbilVFX);
 			AbilVFX->SetRootComponent(AbilMesh);
 			AbilMesh->RegisterComponent();
+			AbilVFX->SetActorLocation(Hero->GetActorLocation()); // A fresh root discards the spawn transform (the VFX would draw at the map origin)
 			UStaticMesh* SphereMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere"));
 			if (SphereMesh) AbilMesh->SetStaticMesh(SphereMesh);
 			// Sphere default radius = 50, scale to 100 radius = 2.0
@@ -1867,6 +1879,7 @@ void ASkylandersEnemyGod::TakeDamage_Custom(float DamageAmount, AActor* DamageCa
 	float EffMaxHealth = MaxHealth + ItemBonusStats.MaxHealth;
 	CurrentHealth = FMath::Clamp(CurrentHealth - FinalDamage, 0.0f, EffMaxHealth);
 	USkylandersHitFlashComponent::Flash(this);
+	CombatAnims.PlayHit(GetMesh(), GetWorld()->GetTimeSeconds());
 	SKY_COUNT("god_damage");
 
 	// Remember the pawn behind the hit (projectiles pass themselves as the causer
@@ -2089,8 +2102,26 @@ void ASkylandersEnemyGod::Die()
 	ExpireCampBuffs(true);
 	FightTarget = nullptr;
 	JungleTarget = nullptr;
-	SetActorHiddenInGame(true);
 	SetActorEnableCollision(false);
+	GetCharacterMovement()->StopMovementImmediately();
+	if (AController* DeadController = GetController())
+	{
+		DeadController->StopMovement();
+	}
+
+	// Let the death clip play out before the body disappears
+	const float DeathLinger = CombatAnims.PlayDeath(GetMesh());
+	if (DeathLinger > 0.0f)
+	{
+		GetWorld()->GetTimerManager().SetTimer(DeathHideTimerHandle, FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			if (CurrentState == EGodAIState::Dead) SetActorHiddenInGame(true);
+		}), DeathLinger, false);
+	}
+	else
+	{
+		SetActorHiddenInGame(true);
+	}
 
 	// Respawn delay scales with level and match length (SMITE-like):
 	// 15s + Level * 2s + 1.5s per full match minute, capped at 45s. Match time is
@@ -2118,6 +2149,8 @@ void ASkylandersEnemyGod::RespawnGod()
 	RecentHeroDamagers.Reset();
 
 	// Restore visibility and collision
+	GetWorld()->GetTimerManager().ClearTimer(DeathHideTimerHandle);
+	CombatAnims.Reset(GetMesh());
 	SetActorHiddenInGame(false);
 	SetActorEnableCollision(true);
 	SetActorLocation(BasePosition);

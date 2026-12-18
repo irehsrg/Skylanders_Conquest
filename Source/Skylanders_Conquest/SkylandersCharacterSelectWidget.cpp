@@ -41,7 +41,7 @@ const TArray<FSkylanderSelectEntry>& FSkylanderSelectEntry::GetRoster()
 		TH.DisplayName = TEXT("TRIGGER HAPPY");
 		TH.Role = TEXT("Gunslinger  ·  Ranged Carry");
 		TH.Accent = SkylandersUI::Gold;
-		TH.StatLine = TEXT("HP 140   MP 130   ·   Fast attacks, gold-fueled burst");
+		TH.StatLine = TEXT("HP 490   MP 130   ·   Fast attacks, gold-fueled burst");
 		TH.AutoAttack = TEXT("Dual golden pistols — rapid alternating shots.");
 		TH.Abilities[0] = TEXT("Gatling Gun|Piercing golden beam that damages everything in a line. (350% power)");
 		TH.Abilities[1] = TEXT("Pot o' Gold|Lob a pot that explodes at the target area. (400% power)");
@@ -60,7 +60,7 @@ const TArray<FSkylanderSelectEntry>& FSkylanderSelectEntry::GetRoster()
 		Hex.DisplayName = TEXT("HEX");
 		Hex.Role = TEXT("Undead Sorceress  ·  Mage");
 		Hex.Accent = FLinearColor(0.70f, 0.35f, 1.0f, 1.0f);
-		Hex.StatLine = TEXT("HP 124   MP 174   ·   Fragile, devastating spell damage");
+		Hex.StatLine = TEXT("HP 435   MP 174   ·   Fragile, devastating spell damage");
 		Hex.AutoAttack = TEXT("Phantom bolts — slow, hard-hitting magic.");
 		Hex.Abilities[0] = TEXT("Phantom Orb|Piercing orb of spectral energy. (300% power)");
 		Hex.Abilities[1] = TEXT("Wall of Bones|Raise a blocking wall of bone at the target point.");
@@ -79,7 +79,7 @@ const TArray<FSkylanderSelectEntry>& FSkylanderSelectEntry::GetRoster()
 		TR.DisplayName = TEXT("TREE REX");
 		TR.Role = TEXT("Giant Guardian  ·  Tank / Support");
 		TR.Accent = FLinearColor(0.35f, 0.85f, 0.30f, 1.0f);
-		TR.StatLine = TEXT("HP 233   MP 104   ·   Massive frontline with self-sustain");
+		TR.StatLine = TEXT("HP 815   MP 104   ·   Massive frontline with self-sustain");
 		TR.AutoAttack = TEXT("Melee cleave — smashes everything in front (structures too).");
 		TR.Abilities[0] = TEXT("Shockwave Slam|Smash the ground, damaging everything around. (240% power)");
 		TR.Abilities[1] = TEXT("Barkskin|Harden your bark: +30–80 protections for 6 seconds.");
@@ -98,7 +98,7 @@ const TArray<FSkylanderSelectEntry>& FSkylanderSelectEntry::GetRoster()
 		Spyro.DisplayName = TEXT("SPYRO");
 		Spyro.Role = TEXT("Purple Dragon  ·  Bruiser");
 		Spyro.Accent = FLinearColor(0.55f, 0.30f, 0.95f, 1.0f);
-		Spyro.StatLine = TEXT("HP 172   MP 130   ·   Mobile brawler, fire and charges");
+		Spyro.StatLine = TEXT("HP 603   MP 130   ·   Mobile brawler, fire and charges");
 		Spyro.AutoAttack = TEXT("Flameball — lobbed fireballs at a steady clip.");
 		Spyro.Abilities[0] = TEXT("Flame Breath|Breathe a cone of fire in front of Spyro. (220% power)");
 		Spyro.Abilities[1] = TEXT("Charge|Horns down: dash forward, ramming everything in the path, then +25% speed for 2s. (200% power)");

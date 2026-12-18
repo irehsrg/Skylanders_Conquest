@@ -75,16 +75,16 @@ ASkylandersTower::ASkylandersTower()
 	// Health bar (height set in LayoutVisuals, above the crystal)
 	HealthBarComp = CreateDefaultSubobject<UWidgetComponent>(TEXT("HealthBarWidget"));
 	HealthBarComp->SetupAttachment(VisualRoot);
-	HealthBarComp->SetRelativeLocation(FVector(0.0f, 0.0f, 900.0f));
+	HealthBarComp->SetRelativeLocation(FVector(0.0f, 0.0f, 670.0f));
 	HealthBarComp->SetWidgetSpace(EWidgetSpace::Screen);
 	HealthBarComp->SetDrawSize(FVector2D(180.0f, 40.0f));
 	HealthBarComp->SetPivot(FVector2D(0.5f, 1.0f));
 
 	// Stats
-	MaxHealth = 2000.0f;
-	CurrentHealth = 2000.0f;
+	MaxHealth = 3000.0f;
+	CurrentHealth = 3000.0f;
 	TowerName = TEXT("Tower");
-	AttackDamage = 50.0f;
+	AttackDamage = 150.0f;
 	AttackRange = 900.0f;
 	AttackCooldown = 1.0f;
 	Team = ETowerTeam::Friendly;
@@ -677,18 +677,20 @@ void ASkylandersTower::LayoutVisuals()
 	// the phoenix is squatter and wider with twin crystals.
 	const float SlabR    = bPhx ? 170.0f : 130.0f;
 	const float SkirtR   = bPhx ? 105.0f : 85.0f;
-	const float SkirtH   = bPhx ? 260.0f : 240.0f;
+	// Playtest Nov 2026: ~30% shorter. At 835 units the gem left the frame
+	// from the lane, since the chase camera can't pitch up past the floor.
+	const float SkirtH   = bPhx ? 200.0f : 185.0f;
 	const float ColR     = bPhx ? 62.0f : 48.0f;
-	const float ColTop   = bPhx ? 500.0f : 560.0f;
+	const float ColTop   = bPhx ? 360.0f : 390.0f;
 	const float CupR     = bPhx ? 175.0f : 130.0f;
-	const float CupH     = bPhx ? 130.0f : 110.0f;
+	const float CupH     = bPhx ? 105.0f : 90.0f;
 	const float RingR    = bPhx ? 180.0f : 135.0f;
 	const float RingH    = 22.0f;
-	const float GemZ     = bPhx ? 650.0f : 720.0f;
+	const float GemZ     = bPhx ? 480.0f : 510.0f;
 	const float GemR     = bPhx ? 36.0f : 45.0f;
-	const float GemHalfH = bPhx ? 95.0f : 115.0f;
+	const float GemHalfH = bPhx ? 80.0f : 90.0f;
 	const float GemOrbit = bPhx ? 90.0f : 0.0f;
-	const float BarZ     = bPhx ? 830.0f : 900.0f;
+	const float BarZ     = bPhx ? 630.0f : 670.0f;
 
 	Fit(SlabMesh, SlabR, G, bPhx ? 14.0f : 12.0f);
 	Fit(SkirtMesh, SkirtR, G + StepTop, SkirtH);

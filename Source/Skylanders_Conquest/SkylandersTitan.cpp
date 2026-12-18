@@ -83,8 +83,8 @@ ASkylandersTitan::ASkylandersTitan()
 	HealthBarComp->SetPivot(FVector2D(0.5f, 1.0f));
 
 	// Stats - beefy boss
-	MaxHealth = 5000.0f;
-	CurrentHealth = 5000.0f;
+	MaxHealth = 7000.0f;
+	CurrentHealth = 7000.0f;
 	TitanName = TEXT("Titan");
 	AttackDamage = 80.0f;
 	AttackRange = 700.0f;
@@ -265,7 +265,8 @@ void ASkylandersTitan::FindTarget()
 		for (AActor* Actor : AllGods)
 		{
 			ASkylandersEnemyGod* God = Cast<ASkylandersEnemyGod>(Actor);
-			if (God && God->CurrentState != EGodAIState::Dead)
+			// Team check: allied AI gods walk past this titan on every spawn
+			if (God && God->Team == ETowerTeam::Enemy && God->CurrentState != EGodAIState::Dead)
 			{
 				float Dist = FVector::Dist(GetActorLocation(), Actor->GetActorLocation());
 				if (Dist < AttackRange)
@@ -307,6 +308,21 @@ void ASkylandersTitan::FindTarget()
 				{
 					CurrentTarget = Player;
 				}
+			}
+		}
+		if (CurrentTarget) return;
+
+		// Then the player's AI allies, so they can't hit this titan for free
+		TArray<AActor*> AllGods;
+		USkylandersActorRegistry::GetAllActorsOfClass(GetWorld(), ASkylandersEnemyGod::StaticClass(), AllGods);
+		for (AActor* Actor : AllGods)
+		{
+			ASkylandersEnemyGod* God = Cast<ASkylandersEnemyGod>(Actor);
+			if (God && God->Team == ETowerTeam::Friendly && God->CurrentState != EGodAIState::Dead
+				&& FVector::Dist(GetActorLocation(), Actor->GetActorLocation()) < AttackRange)
+			{
+				CurrentTarget = Actor;
+				break;
 			}
 		}
 	}
@@ -356,6 +372,12 @@ void ASkylandersTitan::AttackTarget()
 		if (Player)
 		{
 			Player->TakeDamage_Custom(AttackDamage, this);
+		}
+
+		ASkylandersEnemyGod* AllyGod = Cast<ASkylandersEnemyGod>(CurrentTarget);
+		if (AllyGod && AllyGod->Team == ETowerTeam::Friendly)
+		{
+			AllyGod->TakeDamage_Custom(AttackDamage, this);
 		}
 	}
 }

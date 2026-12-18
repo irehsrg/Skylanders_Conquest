@@ -17,7 +17,12 @@ void USkylandersGameInstance::Init()
 	if (FParse::Value(FCommandLine::Get(), TEXT("SkyCharacter="), CharacterArg) && !CharacterArg.IsEmpty())
 	{
 		SelectedCharacterID = FName(*CharacterArg);
+		bFrontEndSatisfied = true; // explicit headless pick: never bounce to the menu
 		UE_LOG(LogTemp, Warning, TEXT("SelectedCharacterID=%s (from -SkyCharacter)"), *CharacterArg);
+	}
+	if (FParse::Param(FCommandLine::Get(), TEXT("SkyNoMenu")))
+	{
+		bFrontEndSatisfied = true;
 	}
 }
 

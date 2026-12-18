@@ -63,6 +63,7 @@ void ASkylandersAoEExplosion::BeginPlay()
 			UStaticMeshComponent* WarnMesh = NewObject<UStaticMeshComponent>(WarnVFX);
 			WarnVFX->SetRootComponent(WarnMesh);
 			WarnMesh->RegisterComponent();
+			WarnVFX->SetActorLocation(WarnLoc); // A fresh root discards the spawn transform (the VFX would draw at the map origin)
 			UStaticMesh* CylMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder"));
 			if (CylMesh) WarnMesh->SetStaticMesh(CylMesh);
 			// Cylinder default radius = 50, so scale XY = ExplosionRadius / 50
@@ -107,6 +108,7 @@ void ASkylandersAoEExplosion::Detonate()
 			UStaticMeshComponent* ExpMesh = NewObject<UStaticMeshComponent>(ExpVFX);
 			ExpVFX->SetRootComponent(ExpMesh);
 			ExpMesh->RegisterComponent();
+			ExpVFX->SetActorLocation(GetActorLocation()); // A fresh root discards the spawn transform (the VFX would draw at the map origin)
 			UStaticMesh* SphereMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere"));
 			if (SphereMesh) ExpMesh->SetStaticMesh(SphereMesh);
 			// Sphere default radius = 50, scale to ExplosionRadius

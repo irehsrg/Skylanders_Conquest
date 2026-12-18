@@ -3,6 +3,37 @@
 #include "SkylandersGameMode.h"
 #include "SkylandersCharacter.h"
 #include "SkylandersGameInstance.h"
+#include "SkylandersSmokeTest.h"
+#include "Kismet/GameplayStatics.h"
+#include "HAL/IConsoleManager.h"
+
+static TAutoConsoleVariable<int32> CVarSkySkipMenu(
+	TEXT("sky.SkipMenu"), 0,
+	TEXT("0: a match started without visiting the main menu redirects to it.\n")
+	TEXT("1: skip the redirect for the NEXT match start only (auto-resets to 0).\n")
+	TEXT("2: always skip (quick iteration)."),
+	ECVF_Default);
+
+void ASkylandersGameMode::StartPlay()
+{
+	USkylandersGameInstance* GI = GetGameInstance<USkylandersGameInstance>();
+	if (GI && !GI->bFrontEndSatisfied && !USkylandersSmokeTestSubsystem::IsRunning())
+	{
+		const int32 Skip = CVarSkySkipMenu.GetValueOnGameThread();
+		if (Skip == 1)
+		{
+			CVarSkySkipMenu->Set(0, ECVF_SetByConsole); // one-shot: can't leak into the next Play
+		}
+		GI->bFrontEndSatisfied = true; // set first: a redirect loop is impossible
+		if (Skip == 0)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Match started without the front-end; redirecting to MainMenu (sky.SkipMenu 1 or -SkyNoMenu to bypass)"));
+			UGameplayStatics::OpenLevel(this, TEXT("MainMenu"));
+			return; // skip Super: no actor BeginPlay, so the map is not built for one throwaway frame
+		}
+	}
+	Super::StartPlay();
+}
 
 ASkylandersGameMode::ASkylandersGameMode()
 {

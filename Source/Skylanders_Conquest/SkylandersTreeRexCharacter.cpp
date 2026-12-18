@@ -32,8 +32,8 @@ ASkylandersTreeRexCharacter::ASkylandersTreeRexCharacter()
 	AbilityNames[3] = TEXT("Titan's Wrath");
 
 	// Tank statline: huge health pool, modest damage and mana
-	StartingMaxHealth = 165.0f;
-	HealthPerLevel = 34.0f;
+	StartingMaxHealth = 575.0f; // 3.5x pass, Nov 2026: player HP on the gods' scale
+	HealthPerLevel = 120.0f;
 	StartingMaxMana = 80.0f;
 	ManaPerLevel = 12.0f;
 	StartingManaRegen = 4.5f;
@@ -88,18 +88,16 @@ ASkylandersTreeRexCharacter::ASkylandersTreeRexCharacter()
 	// height, and the mesh dropped so the anim ground plane hits the capsule
 	// bottom. Still roughly double Trigger Happy — reads as the giant he is.
 	GetCapsuleComponent()->SetCapsuleSize(60.0f, 80.0f);
-	GetMesh()->SetRelativeLocation(FVector(0.0f, 0.0f, -80.0f));
+	// Soles measured ~20 above the capsule bottom at -80 (smoke ground probe, verts)
+	GetMesh()->SetRelativeLocation(FVector(0.0f, 0.0f, -100.0f));
 	GetMesh()->SetRelativeRotation(FRotator(0.0f, 0.0f, 0.0f)); // Interchange meshes face +X already
 	GetMesh()->SetRelativeScale3D(FVector(1.0f));
 
 	// Giant-god camera (like SMITE's dynamic framing for large gods): pulled
 	// back and looking at a raised point so Tree Rex sits centered in frame
 	// with the lane ahead visible, rather than filling the top of the screen.
-	if (CameraBoom)
-	{
-		CameraBoom->TargetArmLength = 680.0f;
-		CameraBoom->SocketOffset = FVector(0.0f, 0.0f, 250.0f);
-	}
+	BaseCameraDistance = 520.0f;
+	BaseCameraPivotHeight = 145.0f;
 
 	static ConstructorHelpers::FObjectFinder<USkeletalMesh> BodyMesh(TEXT("/Game/Characters/TreeRex/Models/TreeRex"));
 	if (BodyMesh.Succeeded())

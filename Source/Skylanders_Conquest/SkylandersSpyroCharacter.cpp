@@ -31,8 +31,8 @@ ASkylandersSpyroCharacter::ASkylandersSpyroCharacter()
 	AbilityNames[3] = TEXT("Daybringer Flame");
 
 	// Bruiser statline: sturdier than the mage, less mana, solid scaling
-	StartingMaxHealth = 130.0f;
-	HealthPerLevel = 21.0f;
+	StartingMaxHealth = 455.0f; // 3.5x pass, Nov 2026: player HP on the gods' scale
+	HealthPerLevel = 74.0f;
 	StartingMaxMana = 100.0f;
 	ManaPerLevel = 15.0f;
 	StartingManaRegen = 5.0f;
@@ -65,23 +65,21 @@ ASkylandersSpyroCharacter::ASkylandersSpyroCharacter()
 	Ability4_Cooldown = 80.0f;
 	Ability4_ManaCost = 100.0f;
 
-	// Measured in PIE (2026-11-04): Spyro's skeleton origin is at the model's
-	// centre, not his feet. With the mesh pinned to the capsule bottom he stood
-	// 45 units into the floor and the capsule covered half of him. At 0.52
-	// scale his animated bounds are ~110 tall, so the capsule is his full
-	// height and the mesh origin sits at the capsule centre.
-	GetCapsuleComponent()->SetCapsuleSize(30.0f, 55.0f);
-	GetMesh()->SetRelativeLocation(FVector(0.0f, 0.0f, 0.0f));
+	// Like Hex and Tree Rex, the ripped animations put the feet at the skeleton
+	// origin (measured 2026-11-06 from bone poses: idle toes at Z 2, run hat at
+	// 92, i.e. ~48 units tall at 0.52 scale). The mesh BOUNDS are the bind pose
+	// centred on the origin (+/-106), which is what made the 2026-11-04 version
+	// park the origin at the capsule centre and float him ~55 units up.
+	// Capsule: a touch wider than Trigger Happy's, just over his running height.
+	GetCapsuleComponent()->SetCapsuleSize(30.0f, 32.0f);
+	GetMesh()->SetRelativeLocation(FVector(0.0f, 0.0f, -32.0f));
 	GetMesh()->SetRelativeRotation(FRotator(0.0f, 0.0f, 0.0f)); // Interchange meshes face +X already
 	GetMesh()->SetRelativeScale3D(FVector(0.52f));
 
 	// Small character: Trigger Happy's framing, look point dropped a little
 	// since Spyro stands lower to the ground.
-	if (CameraBoom)
-	{
-		CameraBoom->TargetArmLength = 450.0f;
-		CameraBoom->SocketOffset = FVector(0.0f, 0.0f, 90.0f);
-	}
+	BaseCameraDistance = 340.0f;
+	BaseCameraPivotHeight = 73.0f;
 
 	static ConstructorHelpers::FObjectFinder<USkeletalMesh> BodyMesh(TEXT("/Game/Characters/Spyro/Models/Spyro"));
 	if (BodyMesh.Succeeded())

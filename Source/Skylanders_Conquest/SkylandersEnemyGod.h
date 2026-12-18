@@ -7,6 +7,7 @@
 #include "SkylandersItem.h"
 #include "SkylandersTower.h" // ETowerTeam
 #include "SkylandersBuffCamp.h" // EBuffType
+#include "SkylandersCombatAnims.h"
 #include "SkylandersEnemyGod.generated.h"
 
 class UWidgetComponent;
@@ -363,6 +364,13 @@ private:
 	// Spawn / respawn
 	FVector BasePosition; // Where the god retreats to and respawns
 	FTimerHandle RespawnTimerHandle;
+
+	// Attack / ability / hit / death clips for the real model (see ApplyGodModel)
+	UPROPERTY(Transient)
+	FSkylandersCombatAnims CombatAnims;
+
+	// Keeps the body on screen for the death clip before it is hidden
+	FTimerHandle DeathHideTimerHandle;
 
 	// Health bar widget cache
 	bool bHealthBarInitialized;

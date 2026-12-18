@@ -3,7 +3,7 @@ echo Generating Visual Studio project files...
 echo.
 
 rem Find Unreal Engine installation
-set UE_PATH=C:\Program Files\Epic Games\UE_5.6
+set UE_PATH=C:\Users\ajoin\Epic Games\UE_5.9
 
 rem Check if path exists
 if not exist "%UE_PATH%\Engine\Build\BatchFiles\Build.bat" (
