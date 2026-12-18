@@ -3,6 +3,8 @@
 #include "SkylandersHitFlash.h"
 #include "SkylandersSmokeTest.h"
 #include "Components/MeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "TimerManager.h"
@@ -53,11 +55,27 @@ void USkylandersHitFlashComponent::Begin(FLinearColor Color, float Duration)
 		Saved.Reset();
 		TInlineComponentArray<UMeshComponent*> Meshes;
 		Owner->GetComponents<UMeshComponent>(Meshes);
+		bool bHasSkinnedBody = false;
+		for (UMeshComponent* Mesh : Meshes)
+		{
+			const USkeletalMeshComponent* Skel = Cast<USkeletalMeshComponent>(Mesh);
+			if (Skel && Skel->IsVisible() && Skel->GetSkeletalMeshAsset())
+			{
+				bHasSkinnedBody = true;
+				break;
+			}
+		}
 		for (UMeshComponent* Mesh : Meshes)
 		{
 			// Skip ground rings, targeters and other decorations: only the body pops.
 			const FString N = Mesh->GetName();
 			if (!Mesh->IsVisible() || N.Contains(TEXT("Ring")) || N.Contains(TEXT("Indicator")) || N.Contains(TEXT("Targeter")) || N.Contains(TEXT("Line")))
+			{
+				continue;
+			}
+			// On a unit with a real skinned body, static meshes are its ground ring
+			// and markers; flashing those lit the whole ring white on every hit.
+			if (bHasSkinnedBody && Mesh->IsA(UStaticMeshComponent::StaticClass()))
 			{
 				continue;
 			}

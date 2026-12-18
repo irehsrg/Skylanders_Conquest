@@ -1,6 +1,7 @@
 // Skylanders Conquest - Kill Feed Implementation
 
 #include "SkylandersKillFeedWidget.h"
+#include "SkylandersUIStyle.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/VerticalBox.h"
@@ -28,6 +29,9 @@ void USkylandersKillFeedWidget::NativeOnInitialized()
 	CanvasSlot->SetAlignment(FVector2D(1.0f, 0.0f));
 	CanvasSlot->SetPosition(FVector2D(-30.0f, 230.0f));
 	CanvasSlot->SetAutoSize(true);
+
+	// Settings > Interface (scale, minimap size, feed on/off)
+	SkylandersUI::ApplyHUDLayout(this);
 }
 
 void USkylandersKillFeedWidget::AddEntry(const FString& Text, FLinearColor Color)

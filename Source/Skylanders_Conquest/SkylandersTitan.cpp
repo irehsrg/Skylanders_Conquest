@@ -1,6 +1,7 @@
 // Skylanders Conquest - Titan Implementation
 
 #include "SkylandersTitan.h"
+#include "SkylandersTeamColors.h"
 #include "SkylandersSmokeTest.h"
 #include "SkylandersSoundLibrary.h"
 #include "SkylandersHitFlash.h"
@@ -335,7 +336,7 @@ void ASkylandersTitan::AttackTarget()
 	// Play attack sound
 	if (AttackSound)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, AttackSound, GetActorLocation());
+		UGameplayStatics::PlaySoundAtLocation(this, AttackSound, GetActorLocation(), SkylandersSound::SfxVolume());
 	}
 
 	// Big beam attack from head
@@ -440,7 +441,7 @@ void ASkylandersTitan::Die()
 	// Play destroy sound
 	if (DestroySound)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, DestroySound, GetActorLocation());
+		UGameplayStatics::PlaySoundAtLocation(this, DestroySound, GetActorLocation(), SkylandersSound::SfxVolume());
 	}
 
 	// Reward player if enemy titan
@@ -547,7 +548,7 @@ void ASkylandersTitan::UpdateHealthBar()
 	}
 	else
 	{
-		BarColor = (Team == ETowerTeam::Friendly) ? FLinearColor(0.3f, 0.2f, 0.8f) : FLinearColor(0.7f, 0.1f, 0.7f);
+		BarColor = SkylandersTeam::BarColor(Team); // was two near-identical purples
 	}
 	CachedHealthBar->SetFillColorAndOpacity(BarColor);
 

@@ -5,6 +5,7 @@
 // Ground targeting, projectile firing, recall, shared kit helpers, SMITE-style aiming and target highlight.
 
 #include "SkylandersCharacter.h"
+#include "SkylandersTeamColors.h"
 #include "SkylandersSpriteFX.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -517,10 +518,17 @@ AActor* ASkylandersCharacter::SpawnColoredMeshVFX(const TCHAR* MeshPath, const F
 	MeshComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	MeshComp->SetCastShadow(false);
 
-	if (UMaterialInterface* BaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial")))
+	// Ability shapes are see-through (same translucent material as the aim
+	// targeter): as solid blocks they hid the ground, the units standing in them
+	// and half the fight. The opaque shape material is only a fallback.
+	UMaterialInterface* BaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/VFX/M_AimTargeter.M_AimTargeter"));
+	const bool bTranslucent = BaseMat != nullptr;
+	if (!BaseMat) BaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial"));
+	if (BaseMat)
 	{
 		UMaterialInstanceDynamic* DynMat = UMaterialInstanceDynamic::Create(BaseMat, VFX);
 		DynMat->SetVectorParameterValue(FName("Color"), Color);
+		if (bTranslucent) DynMat->SetScalarParameterValue(FName("Opacity"), 0.38f);
 		MeshComp->SetMaterial(0, DynMat);
 	}
 
@@ -588,6 +596,15 @@ static float GetAbilityCooldownByIndex(const ASkylandersCharacter* C, int32 i)
 	}
 }
 
+// Casting mode for ability i (Settings > Gameplay). The smoke-test bot drives the
+// keys as press-then-release, so it always gets Quick Cast whatever is saved.
+static ESkylandersCastMode::Type CastModeFor(int32 i)
+{
+	if (USkylandersSmokeTestSubsystem::IsRunning()) return ESkylandersCastMode::Quick;
+	const USkylandersGameSettings* Prefs = USkylandersGameSettings::Get();
+	return Prefs ? Prefs->GetCastModeFor(i) : ESkylandersCastMode::Quick;
+}
+
 void ASkylandersCharacter::OnAbilityPressed(int32 Index)
 {
 	if (Index < 0 || Index > 3) return;
@@ -616,7 +633,9 @@ void ASkylandersCharacter::OnAbilityPressed(int32 Index)
 	// fire the cast so the "not learned / on cooldown" feedback still shows.
 	const bool bLearned = AbilityLevels[Index] > 0;
 	const bool bReady = GetAbilityCooldownByIndex(this, Index) <= 0.0f;
-	if (bLearned && bReady && !IsChanneling())
+	// Instant Cast skips the targeter: the cast uses the aim point as of this press
+	const bool bInstant = CastModeFor(Index) == ESkylandersCastMode::Instant;
+	if (bLearned && bReady && !IsChanneling() && !bInstant)
 	{
 		AimingAbilityIndex = Index;
 	}
@@ -634,9 +653,38 @@ void ASkylandersCharacter::OnAbilityReleased(int32 Index)
 	// Fire the aimed ability at the current targeter position on release
 	if (AimingAbilityIndex == Index)
 	{
+		// Normal casting leaves the targeter up once the key is let go; the cast
+		// waits for a left click (ConfirmAbilityAim) or is dropped by a right click.
+		if (CastModeFor(Index) == ESkylandersCastMode::Normal) return;
+
 		AimingAbilityIndex = -1;
 		CastAbilityByIndex(Index);
 	}
+}
+
+void ASkylandersCharacter::CancelAbilityAim()
+{
+	// The targeter hides itself on the next UpdateAimTargeter
+	AimingAbilityIndex = -1;
+}
+
+bool ASkylandersCharacter::ConfirmAbilityAim()
+{
+	const int32 Index = AimingAbilityIndex;
+	if (Index < 0 || CurrentHealth <= 0.0f) return false;
+	// Quick Cast is confirmed by letting go of the key; a click there is a basic attack
+	if (CastModeFor(Index) != ESkylandersCastMode::Normal) return false;
+
+	AimingAbilityIndex = -1;
+	CastAbilityByIndex(Index);
+
+	// The fire input repeats while the button is held, so without this the same
+	// click would also loose a basic attack on the very next frame.
+	if (const UWorld* World = GetWorld())
+	{
+		LastFireTime = World->GetTimeSeconds();
+	}
+	return true;
 }
 
 void ASkylandersCharacter::AbilityPressed1() { OnAbilityPressed(0); }
@@ -650,6 +698,12 @@ void ASkylandersCharacter::AbilityReleased4() { OnAbilityReleased(3); }
 
 void ASkylandersCharacter::UpdateAimTargeter()
 {
+	// A targeter left up by Normal casting must not outlive its caster
+	if (AimingAbilityIndex >= 0 && CurrentHealth <= 0.0f)
+	{
+		AimingAbilityIndex = -1;
+	}
+
 	// Not aiming — keep the slider hidden
 	if (AimingAbilityIndex < 0)
 	{
@@ -740,7 +794,9 @@ static void SetTargetHighlight(AActor* Target, UMaterialInterface* Mat)
 	if (!Target) return;
 	if (UMeshComponent* Mesh = Target->FindComponentByClass<UMeshComponent>())
 	{
-		Mesh->SetOverlayMaterial(Mat);
+		// Clearing the highlight hands the overlay slot back to the team rim.
+		if (Mat) Mesh->SetOverlayMaterial(Mat);
+		else SkylandersTeam::RestoreRim(Mesh);
 	}
 }
 

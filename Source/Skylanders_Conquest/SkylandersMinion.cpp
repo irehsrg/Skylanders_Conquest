@@ -2,6 +2,7 @@
 
 #include "SkylandersMinion.h"
 #include "SkylandersSoundLibrary.h"
+#include "SkylandersTeamColors.h"
 #include "SkylandersSpriteFX.h"
 #include "SkylandersSmokeTest.h"
 #include "SkylandersHitFlash.h"
@@ -218,8 +219,18 @@ void ASkylandersMinion::BeginPlay()
 			if (BodyMesh)
 			{
 				BodyMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -29.0f));
-				BodyMesh->SetRelativeScale3D(FVector(0.85f, 0.85f, 0.04f));
+				BodyMesh->SetRelativeScale3D(FVector(1.15f, 1.15f, 0.03f));
+				// Unlit, so the ring keeps its colour in shadow (the lit shape
+				// material went dull and both teams' rings looked alike).
+				if (UMaterialInterface* RingBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/VFX/M_MapFloor.M_MapFloor")))
+				{
+					UMaterialInstanceDynamic* RingMat = UMaterialInstanceDynamic::Create(RingBase, this);
+					RingMat->SetVectorParameterValue(FName("Color"), SkylandersTeam::Color(Team));
+					BodyMesh->SetMaterial(0, RingMat);
+				}
 			}
+			// Both teams use the same two models: the rim glow is what tells them apart.
+			SkylandersTeam::ApplyRim(MeshComp, Team);
 		}
 	}
 
@@ -296,7 +307,16 @@ void ASkylandersMinion::UpdateAI(float DeltaTime)
 
 	if (CurrentTarget)
 	{
-		float DistToTarget = FVector::Dist(GetActorLocation(), CurrentTarget->GetActorLocation());
+		// Reach is measured on the ground to the target's EDGE, not centre to
+		// centre in 3D. A tower is a wide blocking pillar whose origin sits at a
+		// different height from a minion's capsule centre, so melee minions (reach
+		// 120) pressed against it could still read as out of range, slid around it
+		// on stuck-avoidance and never swung.
+		float DistToTarget = FVector::Dist2D(GetActorLocation(), CurrentTarget->GetActorLocation());
+		if (CurrentTarget->IsA(ASkylandersTower::StaticClass()) || CurrentTarget->IsA(ASkylandersTitan::StaticClass()))
+		{
+			DistToTarget = FMath::Max(0.0f, DistToTarget - FMath::Min(CurrentTarget->GetSimpleCollisionRadius(), 350.0f));
+		}
 
 		if (DistToTarget <= AttackRange)
 		{
@@ -729,7 +749,7 @@ void ASkylandersMinion::Die()
 	ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::DeathPuff, GetActorLocation(), 0.7f);
 	if (USoundBase* DeathClip = SkylandersSound::GetVariant(TEXT("minion_death")))
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, DeathClip, GetActorLocation(), 0.6f, FMath::FRandRange(0.92f, 1.08f));
+		UGameplayStatics::PlaySoundAtLocation(this, DeathClip, GetActorLocation(), 0.6f * SkylandersSound::SfxVolume(), FMath::FRandRange(0.92f, 1.08f));
 	}
 	if (DeathLinger <= 0.0f)
 	{
@@ -793,9 +813,8 @@ void ASkylandersMinion::UpdateHealthBar()
 	// Bar color based on team: blue for friendly, red for enemy
 	// SMITE-style: solid green for allied minions, solid red for enemy — no
 	// health-percentage color shift (the bar only shrinks).
-	FLinearColor BarColor = (Team == ETowerTeam::Friendly)
-		? FLinearColor(0.15f, 0.85f, 0.2f)   // green (your team)
-		: FLinearColor(0.9f, 0.15f, 0.15f);  // red (enemy)
+	// Same blue/red as every other team cue (rings, rim glow, towers, gods).
+	const FLinearColor BarColor = SkylandersTeam::BarColor(Team);
 	CachedHealthBar->SetFillColorAndOpacity(BarColor);
 }
 

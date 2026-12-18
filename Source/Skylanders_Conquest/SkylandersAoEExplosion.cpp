@@ -73,11 +73,14 @@ void ASkylandersAoEExplosion::BeginPlay()
 			WarnMesh->SetWorldScale3D(FVector(CylScale, CylScale, 0.02f));
 			WarnMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			WarnMesh->SetCastShadow(false);
-			UMaterialInterface* WarnBaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial"));
+			UMaterialInterface* WarnBaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/VFX/M_AimTargeter.M_AimTargeter"));
+			const bool bWarnTranslucent = WarnBaseMat != nullptr;
+			if (!WarnBaseMat) WarnBaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial"));
 			if (WarnBaseMat)
 			{
 				UMaterialInstanceDynamic* WarnDynMat = UMaterialInstanceDynamic::Create(WarnBaseMat, WarnVFX);
 				WarnDynMat->SetVectorParameterValue(FName("Color"), FLinearColor(1.0f, 0.85f, 0.0f)); // Gold warning
+				if (bWarnTranslucent) WarnDynMat->SetScalarParameterValue(FName("Opacity"), 0.35f); // see the ground and units through it
 				WarnMesh->SetMaterial(0, WarnDynMat);
 			}
 			WarnVFX->SetLifeSpan(DetonationDelay + 0.1f); // Match detonation timing

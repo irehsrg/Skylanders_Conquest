@@ -708,6 +708,9 @@ void ASkylandersCharacter::BeginPlay()
 		}
 	}
 
+	// Settings > Gameplay > auto-level: spend the starting points straight away
+	TryAutoLevelAbilities();
+
 	// Show skill point notification (player starts at level 3 with 3 points)
 	if (AbilityPoints > 0)
 	{
@@ -774,8 +777,8 @@ void ASkylandersCharacter::TickRegenAndIncome(float DeltaTime)
 		Heal(TotalHealthRegen * DeltaTime);
 	}
 
-	// Passive gold income
-	if (CurrentHealth > 0.0f)
+	// Passive gold income. Keeps ticking while dead (as in SMITE, and as the AI
+	// gods already do) so a death costs the respawn time, not the income too.
 	{
 		PassiveGoldAccumulator += PassiveGoldPerSecond * DeltaTime;
 		if (PassiveGoldAccumulator >= 1.0f)
@@ -1198,6 +1201,8 @@ void ASkylandersCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInpu
 	PlayerInputComponent->BindKey(EKeys::Four, IE_Released, this, &ASkylandersCharacter::AbilityReleased4);
 	PlayerInputComponent->BindKey(EKeys::MouseScrollUp, IE_Pressed, this, &ASkylandersCharacter::CameraZoomIn);
 	PlayerInputComponent->BindKey(EKeys::MouseScrollDown, IE_Pressed, this, &ASkylandersCharacter::CameraZoomOut);
+	// Right click backs out of an ability targeter without casting
+	PlayerInputComponent->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &ASkylandersCharacter::CancelAbilityAim);
 
 	if (UEnhancedInputComponent* EnhancedInputComponent = CastChecked<UEnhancedInputComponent>(PlayerInputComponent))
 	{
@@ -1348,6 +1353,8 @@ void ASkylandersCharacter::NudgeCameraDistance(float Delta)
 void ASkylandersCharacter::Fire(const FInputActionValue& Value)
 {
 	if (CurrentHealth <= 0.0f) return;
+	// Normal casting: a click with a targeter up confirms the ability instead
+	if (ConfirmAbilityAim()) return;
 	FireProjectile();
 }
 

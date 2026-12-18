@@ -367,7 +367,7 @@ void ASkylandersTower::AttackTarget()
 	// Play attack sound
 	if (AttackSound)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, AttackSound, GetActorLocation());
+		UGameplayStatics::PlaySoundAtLocation(this, AttackSound, GetActorLocation(), SkylandersSound::SfxVolume());
 	}
 
 	// Visual beam from tower top to target
@@ -490,7 +490,7 @@ void ASkylandersTower::Die()
 	// Play destroy sound
 	if (DestroySound)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, DestroySound, GetActorLocation());
+		UGameplayStatics::PlaySoundAtLocation(this, DestroySound, GetActorLocation(), SkylandersSound::SfxVolume());
 	}
 
 	// Announcer: banner in the owning team's color (blue ours, red theirs)
@@ -566,7 +566,7 @@ void ASkylandersTower::RespawnPhoenix()
 	// Play respawn sound
 	if (PhoenixRespawnSound)
 	{
-		UGameplayStatics::PlaySoundAtLocation(this, PhoenixRespawnSound, GetActorLocation());
+		UGameplayStatics::PlaySoundAtLocation(this, PhoenixRespawnSound, GetActorLocation(), SkylandersSound::SfxVolume());
 	}
 
 	bDestroyed = false;

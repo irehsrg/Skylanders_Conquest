@@ -9,6 +9,8 @@
 class UBorder;
 class UButton;
 class UTextBlock;
+class UObject;
+class UUserWidget;
 class UWidget;
 class UWidgetTree;
 
@@ -83,4 +85,21 @@ namespace SkylandersUI
 	 * a 2px Accent outline on every state, or back to the stock 1px rim.
 	 */
 	void SetButtonHighlight(UButton* Btn, bool bOn, FLinearColor Accent = Gold);
+
+	/**
+	 * Scales every child of a widget's root canvas about that child's own slot
+	 * alignment, so a bottom-centre panel grows up from the bottom edge and a
+	 * top-right one grows in from its corner instead of drifting off screen.
+	 */
+	void ScaleRootChildren(UUserWidget* Widget, float Scale);
+
+	/**
+	 * Applies the Settings > Interface options (HUD scale, minimap size, kill feed
+	 * on/off) to one HUD widget. Widgets that are not part of the HUD are ignored.
+	 * HUD widgets call this at the end of NativeOnInitialized.
+	 */
+	void ApplyHUDLayout(UUserWidget* Widget);
+
+	/** ApplyHUDLayout on every widget currently on screen (live settings changes). */
+	void RefreshHUDLayout(const UObject* WorldContext);
 }
