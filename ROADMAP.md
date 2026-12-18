@@ -1,6 +1,6 @@
 # Skylanders Conquest — Roadmap
 
-A SMITE-style 3v3 MOBA with Skylanders characters (UE 5.8). This is a personal
+A SMITE-style 3v3 MOBA with Skylanders characters (UE 5.9). This is a personal
 prototype — the guiding priority is **"a single match that feels like a real
 game,"** not shipping. That means we optimize for a polished solo-vs-bots
 experience and treat networking as optional/last.

@@ -32,7 +32,7 @@ import sys
 import time
 from pathlib import Path
 
-ENGINE_CMD = Path(r"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe")
+ENGINE_CMD = Path(r"C:\Users\ajoin\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe")
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 UPROJECT = PROJECT_DIR / "Skylanders_Conquest.uproject"
 REPORT = PROJECT_DIR / "Saved" / "SmokeTest" / "report.json"

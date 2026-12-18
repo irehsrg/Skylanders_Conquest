@@ -1,6 +1,6 @@
 # Skylanders Conquest
 
-A SMITE-style 3v3 MOBA prototype built in Unreal Engine 5.8 with real Skylanders
+A SMITE-style 3v3 MOBA prototype built in Unreal Engine 5.9 with real Skylanders
 characters, pulled from a personally owned copy of *Skylanders Imaginators* through
 an extraction pipeline this project had to build along the way.
 
@@ -118,14 +118,14 @@ untracked classes.
 
 ## Building
 
-Requirements: Windows, Unreal Engine 5.8, Visual Studio 2022 with the C++ game
+Requirements: Windows, Unreal Engine 5.9, Visual Studio 2022 with the C++ game
 development workload. The `ModelContextProtocol`, `AllToolsets` and
 `LiveCodingToolset` plugins in the project file are Epic's experimental MCP
-server that ships with 5.8, so nothing extra needs installing.
+server that ships with 5.9, so nothing extra needs installing.
 
 ```powershell
 # Generate project files, build the editor target, open the project
-& "C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\Build.bat" Skylanders_ConquestEditor Win64 Development -Project="<path>\Skylanders_Conquest.uproject" -WaitMutex
+& "C:\Users\ajoin\Epic Games\UE_5.9\Engine\Build\BatchFiles\Build.bat" Skylanders_ConquestEditor Win64 Development -Project="<path>\Skylanders_Conquest.uproject" -WaitMutex
 ```
 
 Or right-click the `.uproject`, choose *Generate Visual Studio project files*,
