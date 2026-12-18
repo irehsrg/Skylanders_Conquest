@@ -34,6 +34,10 @@ public:
 	UPROPERTY(Config, BlueprintReadOnly, Category = "Audio")
 	float MasterVolume = 1.0f;
 
+	/** 0..1 volume of the background music, under MasterVolume. */
+	UPROPERTY(Config, BlueprintReadOnly, Category = "Audio")
+	float MusicVolume = 0.4f;
+
 	/** Multiplier applied to mouse look input. */
 	UPROPERTY(Config, BlueprintReadOnly, Category = "Input")
 	float MouseSensitivity = 1.0f;

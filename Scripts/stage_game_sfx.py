@@ -87,6 +87,15 @@ SOUNDS["ChompyMage_attack_1"] = "fx_chompy_mage_TEMP_staff_whoosh_01"
 SOUNDS["ChompyMage_attack_2"] = "fx_chompy_mage_TEMP_staff_whoosh_02"
 
 
+# Music: name -> (clip, stereo layers interleaved in the file, layer to keep).
+# "_MULTI" tracks hold several stereo layers (calm / combat mixes) with their
+# MPEG frames interleaved; a plain track has one.
+MUSIC = {
+    "music_match": ("mu_505_apm_great_adventure_combat_only", 1, 0),
+    "music_menu": ("mu_overland_map_apm_lucky_day_MULTI", 3, 0),
+}
+
+
 def index():
     """clip name (lowercase, no extension) -> file path."""
     out = {}
@@ -99,7 +108,7 @@ def index():
     return out
 
 
-def mpeg_payload(path):
+def mpeg_payload(path, layers=1, keep=0):
     d = open(path, "rb").read()
     magic, version, count, sample_hdr, name_table, data_size, mode = struct.unpack_from("<4s6I", d, 0)
     if magic != b"FSB5":
@@ -107,7 +116,7 @@ def mpeg_payload(path):
     if mode != 11:
         raise ValueError("FSB5 mode %d is not MPEG" % mode)
     start = (60 if version == 1 else 64) + sample_hdr + name_table
-    return repack_frames(d[start:start + data_size])
+    return repack_frames(d[start:start + data_size], layers, keep)
 
 
 _BITRATES = {
@@ -119,12 +128,12 @@ _BITRATES = {
 _RATES = {3: (44100, 48000, 32000), 2: (22050, 24000, 16000), 0: (11025, 12000, 8000)}
 
 
-def repack_frames(data):
+def repack_frames(data, layers=1, keep=0):
     """FMOD pads every MPEG frame out to a 4-byte boundary. Most decoders cope,
     but on some clips the padding breaks frame sync, so walk the frames and
     drop the padding between them."""
     out = bytearray()
-    pos, n = 0, len(data)
+    pos, n, count = 0, len(data), 0
     while pos + 4 <= n:
         b0, b1, b2 = data[pos], data[pos + 1], data[pos + 2]
         if b0 != 0xFF or (b1 & 0xE0) != 0xE0:
@@ -145,9 +154,24 @@ def repack_frames(data):
             size = 144000 * kbps // rate + pad
         if size < 24 or pos + size > n:
             break
-        out += data[pos:pos + size]
+        if count % layers == keep:
+            out += data[pos:pos + size]
+        count += 1
         pos += size
     return bytes(out) if out else data
+
+
+def decode_music(path, wav, layers, keep):
+    tmp = wav + ".mp3"
+    with open(tmp, "wb") as fh:
+        fh.write(mpeg_payload(path, layers, keep))
+    r = subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-i", tmp, "-ac", "2", "-ar", "44100", "-c:a", "pcm_s16le", wav],
+        capture_output=True, text=True)
+    os.remove(tmp)
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.strip()[:200])
+    return os.path.getsize(wav)
 
 
 def decode(path, wav):
@@ -188,6 +212,18 @@ def main():
             continue
         if size < 2000:
             print("TINY    %-26s %s (%d bytes)" % (name, clip, size))
+    for name, (clip, layers, keep) in sorted(MUSIC.items()):
+        src = idx.get(clip.lower())
+        if not src:
+            print("MISSING %-26s %s" % (name, clip))
+            missing += 1
+            continue
+        try:
+            decode_music(src, os.path.join(OUT, name + ".wav"), layers, keep)
+            ok += 1
+        except Exception as exc:                       # noqa: BLE001
+            print("FAILED  %-26s %s: %s" % (name, clip, exc))
+            failed += 1
     print("staged %d, missing %d, failed %d -> %s" % (ok, missing, failed, OUT))
     return 0 if not (missing or failed) else 1
 

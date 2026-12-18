@@ -43,6 +43,13 @@ namespace SkylandersSound
 	SKYLANDERS_CONQUEST_API FString KeyFor(const UObject* Unit);
 
 	// Plays <Key>_<Event> for the unit, or Fallback when that unit has no such clip.
+	// ---- Music ----
+	// Starts a looping 2D track (/Game/Audio/SFX/<Name>) at the saved music volume,
+	// replacing whatever track was playing. Keeps playing while the game is paused.
+	SKYLANDERS_CONQUEST_API void StartMusic(const UObject* WorldContext, const TCHAR* Name);
+	// Live volume change from the settings menu (0..1).
+	SKYLANDERS_CONQUEST_API void SetMusicVolume(float Volume);
+
 	SKYLANDERS_CONQUEST_API void PlayUnit(const UObject* Unit, const TCHAR* Event, const FVector& Location,
 		USoundBase* Fallback = nullptr, float Volume = 1.0f);
 }

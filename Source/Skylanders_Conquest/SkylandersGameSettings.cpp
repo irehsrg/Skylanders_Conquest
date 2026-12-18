@@ -2,6 +2,7 @@
 
 #include "SkylandersGameSettings.h"
 #include "Misc/App.h"
+#include "SkylandersSoundLibrary.h"
 
 USkylandersGameSettings* USkylandersGameSettings::Get()
 {
@@ -20,7 +21,10 @@ void USkylandersGameSettings::ApplyAll()
 	CameraFOV = FMath::Clamp(CameraFOV, MinCameraFOV, MaxCameraFOV);
 	CameraShakeScale = FMath::Clamp(CameraShakeScale, 0.0f, MaxCameraShake);
 
+	MusicVolume = FMath::Clamp(MusicVolume, 0.0f, 1.0f);
+
 	FApp::SetVolumeMultiplier(MasterVolume);
+	SkylandersSound::SetMusicVolume(MusicVolume);
 }
 
 void USkylandersGameSettings::SaveAndApply()

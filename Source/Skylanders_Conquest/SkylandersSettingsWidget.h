@@ -37,6 +37,8 @@ private:
 	UPROPERTY() UButton* VSyncBtn = nullptr;
 	UPROPERTY() USlider* VolumeSlider = nullptr;
 	UPROPERTY() UTextBlock* VolumeValue = nullptr;
+	UPROPERTY() USlider* MusicSlider = nullptr;
+	UPROPERTY() UTextBlock* MusicValue = nullptr;
 	UPROPERTY() USlider* SensitivitySlider = nullptr;
 	UPROPERTY() UTextBlock* SensitivityValue = nullptr;
 	UPROPERTY() UTextBlock* StatusText = nullptr;
@@ -77,6 +79,7 @@ private:
 	UFUNCTION() void OnQualityClicked();
 	UFUNCTION() void OnVSyncClicked();
 	UFUNCTION() void OnVolumeChanged(float NewValue);
+	UFUNCTION() void OnMusicVolumeChanged(float NewValue);
 	UFUNCTION() void OnSensitivityChanged(float NewValue);
 	UFUNCTION() void OnVertSensChanged(float NewValue);
 	UFUNCTION() void OnInvertYClicked();

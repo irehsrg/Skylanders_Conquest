@@ -7,6 +7,8 @@
 #include "Engine/World.h"
 #include "Engine/Engine.h"
 #include "UObject/ObjectKey.h"
+#include "Components/AudioComponent.h"
+#include "SkylandersGameSettings.h"
 
 namespace SkylandersSound
 {
@@ -89,6 +91,37 @@ namespace SkylandersSound
 			}
 		}
 		PlayAt(Instigator, bHeavy ? TEXT("hit_heavy") : TEXT("hit_light"), Location);
+	}
+
+	static TWeakObjectPtr<UAudioComponent> GMusic;
+
+	void StartMusic(const UObject* WorldContext, const TCHAR* Name)
+	{
+		if (!WorldContext) return;
+		if (UAudioComponent* Old = GMusic.Get()) Old->Stop();
+		GMusic.Reset();
+
+		USoundBase* Track = Get(Name);
+		if (!Track) return;
+		const USkylandersGameSettings* Prefs = USkylandersGameSettings::Get();
+		const float Volume = Prefs ? Prefs->MusicVolume : 0.4f;
+		// A component started at zero volume is culled and never comes back, so
+		// start audible-but-silent and let SetMusicVolume raise it.
+		UAudioComponent* Comp = UGameplayStatics::SpawnSound2D(WorldContext, Track, FMath::Max(Volume, 0.001f),
+			1.0f, 0.0f, nullptr, /*bPersistAcrossLevelTransition*/ false, /*bAutoDestroy*/ false);
+		if (!Comp) return;
+		Comp->bIsUISound = true;   // keeps playing under the pause menu
+		Comp->FadeIn(1.5f, FMath::Max(Volume, 0.001f));
+		GMusic = Comp;
+	}
+
+	void SetMusicVolume(float Volume)
+	{
+		if (UAudioComponent* Comp = GMusic.Get())
+		{
+			Comp->SetVolumeMultiplier(FMath::Max(Volume, 0.001f));
+			if (!Comp->IsPlaying() && Volume > 0.0f) Comp->Play();
+		}
 	}
 
 	USoundBase* GetVariant(const FString& Base)

@@ -4,6 +4,7 @@
 #include "SkylandersCharacter.h"
 #include "SkylandersGameInstance.h"
 #include "SkylandersSmokeTest.h"
+#include "SkylandersSoundLibrary.h"
 #include "Kismet/GameplayStatics.h"
 #include "HAL/IConsoleManager.h"
 
@@ -33,6 +34,7 @@ void ASkylandersGameMode::StartPlay()
 		}
 	}
 	Super::StartPlay();
+	SkylandersSound::StartMusic(this, TEXT("music_match"));
 }
 
 ASkylandersGameMode::ASkylandersGameMode()

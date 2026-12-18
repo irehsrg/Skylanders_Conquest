@@ -46,6 +46,9 @@ for t in tasks:
     if asset is None:
         unreal.log_error("FAILED import: %s" % t.get_editor_property("filename"))
         continue
+    if isinstance(asset, unreal.SoundWave) and name.startswith("music_"):
+        asset.set_editor_property("looping", True)
+        unreal.EditorAssetLibrary.save_loaded_asset(asset, False)
     if isinstance(asset, unreal.SoundWave):
         grp = _sound_group(name)
         if grp is not None:

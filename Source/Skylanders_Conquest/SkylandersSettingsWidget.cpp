@@ -178,6 +178,8 @@ void USkylandersSettingsWidget::NativeOnInitialized()
 
 	AddRow(MakeSliderRow(TEXT("SetVolume"), TEXT("MASTER VOLUME"), 0.f, 1.f, VolumeSlider, VolumeValue), 10.f);
 	VolumeSlider->OnValueChanged.AddDynamic(this, &USkylandersSettingsWidget::OnVolumeChanged);
+	AddRow(MakeSliderRow(TEXT("SetMusicVolume"), TEXT("MUSIC VOLUME"), 0.f, 1.f, MusicSlider, MusicValue), 10.f);
+	MusicSlider->OnValueChanged.AddDynamic(this, &USkylandersSettingsWidget::OnMusicVolumeChanged);
 
 	AddRow(MakeSliderRow(TEXT("SetSensitivity"), TEXT("MOUSE SENSITIVITY"),
 		USkylandersGameSettings::MinSensitivity, USkylandersGameSettings::MaxSensitivity,
@@ -343,6 +345,11 @@ void USkylandersSettingsWidget::RefreshLabels()
 		{
 			VolumeValue->SetText(FText::FromString(FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Prefs->MasterVolume * 100.f))));
 		}
+		if (MusicSlider) MusicSlider->SetValue(Prefs->MusicVolume);
+		if (MusicValue)
+		{
+			MusicValue->SetText(FText::FromString(FString::Printf(TEXT("%d%%"), FMath::RoundToInt(Prefs->MusicVolume * 100.f))));
+		}
 
 		if (SensitivitySlider) SensitivitySlider->SetValue(Prefs->MouseSensitivity);
 		if (SensitivityValue)
@@ -450,6 +457,20 @@ void USkylandersSettingsWidget::OnVolumeChanged(float NewValue)
 	if (VolumeValue)
 	{
 		VolumeValue->SetText(FText::FromString(FString::Printf(TEXT("%d%%"), FMath::RoundToInt(NewValue * 100.f))));
+	}
+}
+
+void USkylandersSettingsWidget::OnMusicVolumeChanged(float NewValue)
+{
+	if (USkylandersGameSettings* Prefs = USkylandersGameSettings::Get())
+	{
+		Prefs->MusicVolume = NewValue;
+		Prefs->ApplyAll();
+	}
+
+	if (MusicValue)
+	{
+		MusicValue->SetText(FText::FromString(FString::Printf(TEXT("%d%%"), FMath::RoundToInt(NewValue * 100.f))));
 	}
 }
 
