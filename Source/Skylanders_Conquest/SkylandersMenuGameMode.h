@@ -17,4 +17,6 @@ class SKYLANDERS_CONQUEST_API ASkylandersMenuGameMode : public AGameModeBase
 
 public:
 	ASkylandersMenuGameMode();
+
+	virtual void StartPlay() override;
 };
