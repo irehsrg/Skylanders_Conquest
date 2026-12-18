@@ -38,6 +38,9 @@ protected:
 	void SpawnDressing(const TArray<FVector>& WalkCircles, const TArray<float>& Corrs,
 		float PX, float PY, float Cell, float TerrainTop);
 
+	// The game's own cloud skybox: far and near rings of cloud cards around the map
+	void SpawnSky();
+
 	// ========== STRUCTURES ==========
 
 	// Blue (Player) side
