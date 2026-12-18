@@ -1,6 +1,7 @@
 // Skylanders Conquest - AI-Controlled Enemy God Implementation
 
 #include "SkylandersEnemyGod.h"
+#include "SkylandersSpriteFX.h"
 #include "SkylandersSmokeTest.h"
 #include "SkylandersSoundLibrary.h"
 #include "SkylandersHitFlash.h"
@@ -1698,6 +1699,8 @@ void ASkylandersEnemyGod::PerformAttack(AActor* Target)
 		}
 	}
 
+	ASkylandersSpriteFX::Spawn(this, ESkyFX::HitSpark, Target->GetActorLocation(), 0.6f);
+
 	// Deal damage based on target type
 	ASkylandersCharacter* PlayerTarget = Cast<ASkylandersCharacter>(Target);
 	if (PlayerTarget)
@@ -1808,32 +1811,7 @@ void ASkylandersEnemyGod::UseAbility(AActor* Target)
 	float BurstDamage = EffPower * (2.5f + Level * 0.1f);
 
 	// Purple ability burst visual - spawned sphere that auto-destroys
-	{
-		FActorSpawnParameters AbilVFXParams;
-		AbilVFXParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		AActor* AbilVFX = GetWorld()->SpawnActor<AActor>(AActor::StaticClass(), Hero->GetActorLocation(), FRotator::ZeroRotator, AbilVFXParams);
-		if (AbilVFX)
-		{
-			UStaticMeshComponent* AbilMesh = NewObject<UStaticMeshComponent>(AbilVFX);
-			AbilVFX->SetRootComponent(AbilMesh);
-			AbilMesh->RegisterComponent();
-			AbilVFX->SetActorLocation(Hero->GetActorLocation()); // A fresh root discards the spawn transform (the VFX would draw at the map origin)
-			UStaticMesh* SphereMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere"));
-			if (SphereMesh) AbilMesh->SetStaticMesh(SphereMesh);
-			// Sphere default radius = 50, scale to 100 radius = 2.0
-			AbilMesh->SetWorldScale3D(FVector(2.0f));
-			AbilMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			AbilMesh->SetCastShadow(false);
-			UMaterialInterface* AbilBaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial"));
-			if (AbilBaseMat)
-			{
-				UMaterialInstanceDynamic* AbilDynMat = UMaterialInstanceDynamic::Create(AbilBaseMat, AbilVFX);
-				AbilDynMat->SetVectorParameterValue(FName("Color"), FLinearColor(0.63f, 0.13f, 0.94f)); // Purple
-				AbilMesh->SetMaterial(0, AbilDynMat);
-			}
-			AbilVFX->SetLifeSpan(1.0f); // Auto-destroy after 1s
-		}
-	}
+	ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::MagicBurst, Hero->GetActorLocation(), 0.9f);
 
 	// The target's TakeDamage_Custom applies the protections formula itself —
 	// pre-mitigating here would count protections twice. Compute the mitigated
@@ -2111,6 +2089,7 @@ void ASkylandersEnemyGod::Die()
 
 	// Let the death clip play out before the body disappears
 	const float DeathLinger = CombatAnims.PlayDeath(GetMesh());
+	ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::DeathPuff, GetActorLocation(), 1.3f);
 	if (DeathLinger > 0.0f)
 	{
 		GetWorld()->GetTimerManager().SetTimer(DeathHideTimerHandle, FTimerDelegate::CreateWeakLambda(this, [this]()

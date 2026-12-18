@@ -428,6 +428,7 @@ void ASkylandersMapBuilder::BuildMap()
 
 	// Set dressing last among the static pieces: it steers clear of everything above
 	SpawnDressing(WalkCircles, Corrs, PX, PY, Cell, TerrainTop);
+	SpawnSky();
 
 	// ========================================================================
 	// GODS: a full 3v3 — the player + 2 AI allies (blue) vs 3 AI enemies (red).
@@ -685,6 +686,72 @@ AActor* ASkylandersMapBuilder::SpawnWallSeg(FVector From, FVector To, float Heig
 // Everything sits outside the walkable area, so it keeps its collision but is
 // kept out of navmesh generation (the runtime navmesh rebuild cost stays put).
 // ============================================================================
+void ASkylandersMapBuilder::SpawnSky()
+{
+	UWorld* World = GetWorld();
+	if (!World) return;
+
+	struct FSkyLayer { const TCHAR* Path; float Scale; float Z; float Opacity; };
+	static const FSkyLayer SkyLayers[] = {
+		// The OBJ import makes one mesh per cloud ring
+		{ TEXT("/Game/Environment/Sky/p15_skybox_far_0"),  2.6f, 2500.0f, 1.0f },
+		{ TEXT("/Game/Environment/Sky/p15_skybox_far_1"),  2.6f, 2500.0f, 1.0f },
+		{ TEXT("/Game/Environment/Sky/p15_skybox_near_0"), 1.9f, 1500.0f, 0.9f },
+		{ TEXT("/Game/Environment/Sky/p15_skybox_near_1"), 1.9f, 1500.0f, 0.9f },
+		{ TEXT("/Game/Environment/Sky/p15_skybox_near_2"), 1.9f, 1500.0f, 0.9f },
+		{ TEXT("/Game/Environment/Sky/p15_skybox_near_3"), 1.9f, 1500.0f, 0.9f },
+	};
+	UMaterialInterface* CloudMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Environment/Sky/M_SkyClouds"));
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AActor* Sky = World->SpawnActor<AActor>(AActor::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	if (!Sky) return;
+	USceneComponent* SkyRoot = NewObject<USceneComponent>(Sky, TEXT("SkyRoot"));
+	Sky->SetRootComponent(SkyRoot);
+	SkyRoot->RegisterComponent();
+#if WITH_EDITOR
+	Sky->SetActorLabel(TEXT("MapSky"));
+#endif
+
+	int32 Placed = 0;
+	for (const FSkyLayer& Layer : SkyLayers)
+	{
+		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, Layer.Path);
+		if (!Mesh) continue;
+
+		// The ring is wide and flat. Whichever axis came out thin after import is
+		// "up", and the cards sit mostly below the ring's centre, which gives its sign.
+		const FBoxSphereBounds B = Mesh->GetBounds();
+		int32 Thin = 2;
+		if (B.BoxExtent.X < B.BoxExtent[Thin]) Thin = 0;
+		if (B.BoxExtent.Y < B.BoxExtent[Thin]) Thin = 1;
+		FVector MeshUp = FVector::ZeroVector;
+		MeshUp[Thin] = B.Origin[Thin] <= 0.0f ? 1.0f : -1.0f;
+		const FQuat Upright = FQuat::FindBetweenNormals(MeshUp, FVector::UpVector);
+
+		UStaticMeshComponent* Comp = NewObject<UStaticMeshComponent>(Sky);
+		Comp->SetupAttachment(SkyRoot);
+		Comp->SetStaticMesh(Mesh);
+		Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Comp->SetCastShadow(false);
+		Comp->SetCanEverAffectNavigation(false);
+		Comp->bReceivesDecals = false;
+		if (CloudMat)
+		{
+			UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(CloudMat, Sky);
+			MID->SetScalarParameterValue(TEXT("Opacity"), Layer.Opacity);
+			for (int32 Slot = 0; Slot < Comp->GetNumMaterials(); ++Slot) Comp->SetMaterial(Slot, MID);
+		}
+		Comp->RegisterComponent();
+		Comp->SetWorldTransform(FTransform(Upright, FVector(0.0f, 0.0f, Layer.Z), FVector(Layer.Scale)));
+		UE_LOG(LogTemp, Log, TEXT("Sky: %s extent %s origin %s up-axis %d"), Layer.Path,
+			*B.BoxExtent.ToString(), *B.Origin.ToString(), Thin);
+		++Placed;
+	}
+	UE_LOG(LogTemp, Log, TEXT("Sky: %d cloud layers placed"), Placed);
+}
+
 namespace MapDressing
 {
 	struct FKind

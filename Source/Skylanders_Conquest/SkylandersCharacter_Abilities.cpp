@@ -5,6 +5,7 @@
 // Ground targeting, projectile firing, recall, shared kit helpers, SMITE-style aiming and target highlight.
 
 #include "SkylandersCharacter.h"
+#include "SkylandersSpriteFX.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
@@ -225,6 +226,11 @@ void ASkylandersCharacter::FireProjectile()
 	if (Proj)
 	{
 		SKY_COUNT("player_shot");
+		const ESkyFX ShotKind = ASkylandersSpriteFX::ImpactFor(this);
+		const FLinearColor ShotTint = ShotKind == ESkyFX::MagicBurst ? FLinearColor(0.7f, 0.45f, 1.0f)
+			: ShotKind == ESkyFX::LeafBurst ? FLinearColor(0.55f, 1.0f, 0.4f)
+			: FLinearColor::White;
+		ASkylandersSpriteFX::Spawn(this, ESkyFX::MuzzleFlash, MuzzleLoc + ForwardDir * 30.0f, 0.8f, ShotTint);
 	}
 	if (ASkylandersProjectile* SkyProj = Cast<ASkylandersProjectile>(Proj))
 	{

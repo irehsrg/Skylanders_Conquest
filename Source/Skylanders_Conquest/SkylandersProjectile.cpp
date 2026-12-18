@@ -1,6 +1,7 @@
 // Skylanders Conquest - Projectile Implementation
 
 #include "SkylandersProjectile.h"
+#include "SkylandersSpriteFX.h"
 #include "SkylandersCharacter.h"
 #include "SkylandersEnemy.h"
 #include "SkylandersTower.h"
@@ -25,6 +26,8 @@ static void PlayProjectileHitSound(const ASkylandersProjectile* Proj, const AAct
 	const APawn* Shooter = Proj->GetInstigator();
 	if (!Cast<ASkylandersCharacter>(Shooter) || !Target) return;
 	SkylandersSound::PlayHit(Shooter, Target->GetActorLocation(), Proj->bIsCrit || Proj->Damage >= 80.0f);
+	ASkylandersSpriteFX::Spawn(Proj, ASkylandersSpriteFX::ImpactFor(Shooter), Proj->GetActorLocation(),
+		Proj->bIsCrit ? 0.75f : 0.5f);
 }
 
 ASkylandersProjectile::ASkylandersProjectile()

@@ -5,6 +5,7 @@
 // Main HUD, cooldown UI, scoreboard and pause menu.
 
 #include "SkylandersCharacter.h"
+#include "SkylandersSpriteFX.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
@@ -536,6 +537,11 @@ void ASkylandersCharacter::UseAbility1()
 			(StartLoc + EndLoc) * 0.5f, AimDir.Rotation(),
 			FVector(LineRange / 100.0f, LineWidth / 100.0f, 0.15f),
 			FLinearColor(1.0f, 0.85f, 0.0f), 0.6f);
+		ASkylandersSpriteFX::Spawn(this, ESkyFX::MuzzleFlash, StartLoc + AimDir * 40.0f, 1.6f);
+		for (int32 FXStep = 1; FXStep <= 3; ++FXStep)
+		{
+			ASkylandersSpriteFX::Spawn(this, ESkyFX::CoinImpact, StartLoc + AimDir * (LineRange * FXStep / 3.0f), 1.0f);
+		}
 
 		// Pierce everything along the line
 		int32 HitCount = DamageEnemiesInLine(StartLoc, AimDir, LineRange, LineWidth, LineDamage);

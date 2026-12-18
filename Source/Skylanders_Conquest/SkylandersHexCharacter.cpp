@@ -1,6 +1,7 @@
 // Skylanders Conquest - Hex Implementation
 
 #include "SkylandersHexCharacter.h"
+#include "SkylandersSpriteFX.h"
 #include "SkylandersKillFeedWidget.h"
 #include "SkylandersAoEExplosion.h"
 #include "SkylandersSmokeTest.h"
@@ -162,9 +163,8 @@ void ASkylandersHexCharacter::UseAbility1()
 			StartLoc + AimDir * (OrbRange * 0.5f), AimDir.Rotation(),
 			FVector(OrbRange / 100.0f, OrbWidth / 100.0f, 0.15f),
 			HexPurple, 0.6f);
-		SpawnColoredMeshVFX(TEXT("/Engine/BasicShapes/Sphere"),
-			StartLoc + AimDir * OrbRange, FRotator::ZeroRotator,
-			FVector(2.2f), HexPurple, 0.6f);
+		ASkylandersSpriteFX::Spawn(this, ESkyFX::MagicBurst, StartLoc + AimDir * 40.0f, 0.5f);
+		ASkylandersSpriteFX::Spawn(this, ESkyFX::MagicBurst, StartLoc + AimDir * OrbRange, 0.9f);
 
 		int32 HitCount = DamageEnemiesInLine(StartLoc, AimDir, OrbRange, OrbWidth, OrbDamage);
 		UE_LOG(LogTemp, Log, TEXT("Phantom Orb pierced %d targets for %.0f damage each"), HitCount, OrbDamage);
@@ -284,9 +284,9 @@ void ASkylandersHexCharacter::UseAbility4()
 		float NovaDamage = GetEffectivePower() * 10.0f * UltRankScale;
 
 		// Expanding purple nova visual
-		SpawnColoredMeshVFX(TEXT("/Engine/BasicShapes/Sphere"),
-			GetActorLocation(), FRotator::ZeroRotator,
-			FVector(NovaRadius / 50.0f), HexPurple, 0.8f);
+		ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::MagicBurst, GetActorLocation(), NovaRadius / 220.0f);
+		ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::GroundShock, GetActorLocation(), NovaRadius / 350.0f,
+			FLinearColor(0.75f, 0.5f, 1.0f));
 		SpawnColoredMeshVFX(TEXT("/Engine/BasicShapes/Cylinder"),
 			GetActorLocation() - FVector(0, 0, 80.0f), FRotator::ZeroRotator,
 			FVector(NovaRadius / 50.0f, NovaRadius / 50.0f, 0.05f), BoneWhite, 0.8f);

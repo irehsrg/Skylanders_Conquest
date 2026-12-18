@@ -1,6 +1,7 @@
 // Skylanders Conquest - Tree Rex Implementation
 
 #include "SkylandersTreeRexCharacter.h"
+#include "SkylandersSpriteFX.h"
 #include "SkylandersKillFeedWidget.h"
 #include "SkylandersTower.h"
 #include "SkylandersTitan.h"
@@ -215,6 +216,9 @@ void ASkylandersTreeRexCharacter::UseAbility1()
 		SpawnColoredMeshVFX(TEXT("/Engine/BasicShapes/Cylinder"),
 			SlamCenter - FVector(0, 0, 90.0f), FRotator::ZeroRotator,
 			FVector(SlamRadius / 50.0f, SlamRadius / 50.0f, 0.06f), BarkGreen, 0.6f);
+		ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::GroundShock, SlamCenter, SlamRadius / 350.0f,
+			FLinearColor(0.7f, 1.0f, 0.5f));
+		ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::LeafBurst, SlamCenter, SlamRadius / 260.0f);
 
 		int32 HitCount = DamageEnemiesInSphere(SlamCenter, SlamRadius, SlamDamage);
 		UE_LOG(LogTemp, Log, TEXT("Shockwave Slam hit %d targets for %.0f damage"), HitCount, SlamDamage);
@@ -249,6 +253,7 @@ void ASkylandersTreeRexCharacter::UseAbility2()
 		SpawnColoredMeshVFX(TEXT("/Engine/BasicShapes/Cylinder"),
 			GetActorLocation() - FVector(0, 0, 100.0f), FRotator::ZeroRotator,
 			FVector(3.5f, 3.5f, 0.08f), FLinearColor(0.45f, 0.30f, 0.10f), BuffDuration);
+		ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::LeafBurst, GetActorLocation(), 1.0f);
 
 		USkylandersKillFeedWidget::Post(this, FString::Printf(TEXT("Barkskin! +%.0f protections for %.0fs"), BuffProtections, BuffDuration), FLinearColor(0.4f, 1.0f, 0.5f));
 
@@ -357,9 +362,10 @@ void ASkylandersTreeRexCharacter::FinishTitanCharge()
 	FVector Dir = TitanChargeDir;
 
 	// Massive smash visual in front of the landing spot
-	SpawnColoredMeshVFX(TEXT("/Engine/BasicShapes/Sphere"),
-		GetActorLocation() + Dir * (WrathRange * 0.5f), FRotator::ZeroRotator,
-		FVector(WrathRange / 60.0f), BarkGreen, 0.9f);
+	const FVector WrathCenter = GetActorLocation() + Dir * (WrathRange * 0.5f);
+	ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::GroundShock, WrathCenter, WrathRange / 300.0f,
+		FLinearColor(0.7f, 1.0f, 0.5f));
+	ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::LeafBurst, WrathCenter, WrathRange / 220.0f);
 
 	int32 HitCount = DamageEnemiesInCone(GetActorLocation(), Dir, WrathRange, 0.35f, WrathDamage, 0.2f);
 

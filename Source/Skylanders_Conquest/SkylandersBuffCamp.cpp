@@ -1,6 +1,7 @@
 // Skylanders Conquest - Jungle Buff Camp Implementation
 
 #include "SkylandersBuffCamp.h"
+#include "SkylandersSpriteFX.h"
 #include "SkylandersSmokeTest.h"
 #include "SkylandersSoundLibrary.h"
 #include "SkylandersHitFlash.h"
@@ -575,6 +576,7 @@ void ASkylandersBuffCamp::Die()
 	// Play the death clip, then hide; collision goes immediately
 	SetActorEnableCollision(false);
 	const float DeathLinger = CombatAnims.PlayDeath(CampMesh);
+	ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::DeathPuff, GetActorLocation(), 1.2f);
 	if (DeathLinger > 0.0f)
 	{
 		GetWorld()->GetTimerManager().SetTimer(DeathHideTimerHandle, FTimerDelegate::CreateWeakLambda(this, [this]()
