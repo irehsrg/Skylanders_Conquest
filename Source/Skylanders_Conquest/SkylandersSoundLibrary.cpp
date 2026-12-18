@@ -76,6 +76,65 @@ namespace SkylandersSound
 		if (Last >= 0.0 && Now >= Last && Now - Last < 0.05) return;
 		Last = Now;
 
+		// The attacker's own impact clip when it has one (coins, orbs, fireballs)
+		const FString Key = KeyFor(Instigator);
+		if (!Key.IsEmpty())
+		{
+			if (USoundBase* Own = GetVariant(Key + TEXT("_hit")))
+			{
+				UGameplayStatics::PlaySoundAtLocation(Instigator, Own, Location, bHeavy ? 1.0f : 0.85f,
+					FMath::FRandRange(0.95f, 1.05f));
+				SKY_COUNT("sound_play");
+				return;
+			}
+		}
 		PlayAt(Instigator, bHeavy ? TEXT("hit_heavy") : TEXT("hit_light"), Location);
+	}
+
+	USoundBase* GetVariant(const FString& Base)
+	{
+		USoundBase* Found[3];
+		int32 Num = 0;
+		for (int32 i = 1; i <= 3; ++i)
+		{
+			if (USoundBase* S = Get(*FString::Printf(TEXT("%s_%d"), *Base, i))) Found[Num++] = S;
+		}
+		if (Num > 0) return Found[FMath::RandRange(0, Num - 1)];
+		return Get(*Base);
+	}
+
+	static TMap<FObjectKey, FString>& UnitKeys()
+	{
+		static TMap<FObjectKey, FString> Keys;
+		return Keys;
+	}
+
+	void SetKey(const UObject* Unit, const FString& Key)
+	{
+		if (Unit) UnitKeys().Add(FObjectKey(Unit), Key);
+	}
+
+	FString KeyFor(const UObject* Unit)
+	{
+		if (!Unit) return FString();
+		if (const FString* Key = UnitKeys().Find(FObjectKey(Unit))) return *Key;
+		const FString ClassName = Unit->GetClass()->GetName();
+		if (ClassName.Contains(TEXT("Hex"))) return TEXT("Hex");
+		if (ClassName.Contains(TEXT("TreeRex"))) return TEXT("TreeRex");
+		if (ClassName.Contains(TEXT("Spyro"))) return TEXT("Spyro");
+		if (ClassName.Contains(TEXT("SkylandersCharacter"))) return TEXT("TriggerHappy");
+		return FString();
+	}
+
+	void PlayUnit(const UObject* Unit, const TCHAR* Event, const FVector& Location, USoundBase* Fallback, float Volume)
+	{
+		if (!Unit) return;
+		USoundBase* Sound = nullptr;
+		const FString Key = KeyFor(Unit);
+		if (!Key.IsEmpty()) Sound = GetVariant(Key + TEXT("_") + Event);
+		if (!Sound) Sound = Fallback;
+		if (!Sound) return;
+		UGameplayStatics::PlaySoundAtLocation(Unit, Sound, Location, Volume, FMath::FRandRange(0.97f, 1.03f));
+		SKY_COUNT("sound_play");
 	}
 }

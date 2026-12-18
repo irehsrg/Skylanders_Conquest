@@ -824,6 +824,7 @@ void ASkylandersEnemyGod::ApplyGodModel()
 		Simple->RunAnim  = LoadObject<UAnimSequenceBase>(nullptr, *RunPath);
 	}
 	CombatAnims.Load(Def->Folder);
+	SkylandersSound::SetKey(this, Def->Folder);
 
 	// Real body replaces the placeholder cylinder
 	if (BodyMesh) BodyMesh->SetVisibility(false);
@@ -1644,10 +1645,7 @@ void ASkylandersEnemyGod::PerformAttack(AActor* Target)
 	CombatAnims.PlayAttack(GetMesh());
 
 	// Play attack sound
-	if (AttackSound)
-	{
-		UGameplayStatics::PlaySoundAtLocation(this, AttackSound, GetActorLocation());
-	}
+	SkylandersSound::PlayUnit(this, TEXT("attack"), GetActorLocation(), AttackSound, 0.8f);
 
 	// Effective damage: base attack + item power bonus
 	float EffectiveDamage = AttackDamage + ItemBonusStats.Power;
@@ -1797,10 +1795,7 @@ void ASkylandersEnemyGod::UseAbility(AActor* Target)
 	}
 
 	// Play ability sound
-	if (AbilitySound)
-	{
-		UGameplayStatics::PlaySoundAtLocation(this, AbilitySound, GetActorLocation());
-	}
+	SkylandersSound::PlayUnit(this, TEXT("ability"), GetActorLocation(), AbilitySound);
 
 	CombatAnims.PlayAbility(GetMesh());
 

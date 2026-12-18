@@ -1017,7 +1017,7 @@ void ASkylandersCharacter::TickYamatoCharge(float DeltaTime)
 			UE_LOG(LogTemp, Warning, TEXT("YAMATO BLAST hit %d targets! Damage: %.0f, Range: %.0f"), HitCount, ScaledYamatoDmg, YamatoRange);
 			SKY_COUNT("player_ult"); // counted on the blast, not the press: the charge can be interrupted
 			USkylandersCameraShakeLibrary::Shake(this, true, 1.0f);
-			SkylandersSound::PlayAt(this, TEXT("ability_ult"), GetActorLocation());
+			SkylandersSound::PlayUnit(this, TEXT("ult"), GetActorLocation(), SkylandersSound::Get(TEXT("ability_ult")));
 
 			if (HitCount > 0)
 			{

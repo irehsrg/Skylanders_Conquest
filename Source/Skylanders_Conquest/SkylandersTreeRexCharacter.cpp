@@ -1,6 +1,7 @@
 // Skylanders Conquest - Tree Rex Implementation
 
 #include "SkylandersTreeRexCharacter.h"
+#include "SkylandersSoundLibrary.h"
 #include "SkylandersSpriteFX.h"
 #include "SkylandersKillFeedWidget.h"
 #include "SkylandersTower.h"
@@ -201,7 +202,7 @@ void ASkylandersTreeRexCharacter::UseAbility1()
 		float CooldownScale = 1.2f - 0.04f * AbilityLevels[0];
 		Ability1_RemainingCooldown = Ability1_Cooldown * CooldownScale * GetCooldownMultiplier();
 
-		if (AbilitySound) UGameplayStatics::PlaySoundAtLocation(this, AbilitySound, GetActorLocation());
+		SkylandersSound::PlayUnit(this, TEXT("ability"), GetActorLocation(), AbilitySound);
 		PlayAnimOnSlot(Ability1Anim, 1.0f);
 
 		const float SlamRadius = 420.0f;
@@ -243,7 +244,7 @@ void ASkylandersTreeRexCharacter::UseAbility2()
 		float CooldownScale = 1.2f - 0.04f * AbilityLevels[1];
 		Ability2_RemainingCooldown = Ability2_Cooldown * CooldownScale * GetCooldownMultiplier();
 
-		if (AbilitySound) UGameplayStatics::PlaySoundAtLocation(this, AbilitySound, GetActorLocation());
+		SkylandersSound::PlayUnit(this, TEXT("ability"), GetActorLocation(), AbilitySound);
 		PlayAnimOnSlot(Ability2Anim, 1.0f);
 
 		const float BuffDuration = 6.0f;
@@ -284,7 +285,7 @@ void ASkylandersTreeRexCharacter::UseAbility3()
 		float CooldownScale = 1.2f - 0.04f * AbilityLevels[2];
 		Ability3_RemainingCooldown = Ability3_Cooldown * CooldownScale * GetCooldownMultiplier();
 
-		if (AbilitySound) UGameplayStatics::PlaySoundAtLocation(this, AbilitySound, GetActorLocation());
+		SkylandersSound::PlayUnit(this, TEXT("ability"), GetActorLocation(), AbilitySound);
 		PlayAnimOnSlot(HealingGroveAnim, 1.0f);
 
 		// Heal (14% + 2% per rank) of effective max HP over 4 seconds, in 8 ticks
@@ -335,7 +336,7 @@ void ASkylandersTreeRexCharacter::UseAbility4()
 		float CooldownScale = 1.2f - 0.04f * AbilityLevels[3];
 		Ability4_RemainingCooldown = Ability4_Cooldown * CooldownScale * GetUltCooldownMultiplier();
 
-		if (AbilitySound) UGameplayStatics::PlaySoundAtLocation(this, AbilitySound, GetActorLocation());
+		SkylandersSound::PlayUnit(this, TEXT("ability"), GetActorLocation(), AbilitySound);
 		PlayAnimOnSlot(YamatoAnim, 1.0f); // elbow-slam charge anim, full body
 
 		// Lock in the charge direction (flat, aim yaw) and begin the lunge.

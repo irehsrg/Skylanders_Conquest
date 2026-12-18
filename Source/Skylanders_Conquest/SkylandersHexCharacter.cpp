@@ -1,6 +1,7 @@
 // Skylanders Conquest - Hex Implementation
 
 #include "SkylandersHexCharacter.h"
+#include "SkylandersSoundLibrary.h"
 #include "SkylandersSpriteFX.h"
 #include "SkylandersKillFeedWidget.h"
 #include "SkylandersAoEExplosion.h"
@@ -148,7 +149,7 @@ void ASkylandersHexCharacter::UseAbility1()
 		float CooldownScale = 1.2f - 0.04f * AbilityLevels[0];
 		Ability1_RemainingCooldown = Ability1_Cooldown * CooldownScale * GetCooldownMultiplier();
 
-		if (AbilitySound) UGameplayStatics::PlaySoundAtLocation(this, AbilitySound, GetActorLocation());
+		SkylandersSound::PlayUnit(this, TEXT("ability"), GetActorLocation(), AbilitySound);
 		PlayAnimOnSlot(Ability1Anim, 1.2f);
 
 		FVector StartLoc = GetActorLocation() + FVector(0, 0, 20.0f);
@@ -189,7 +190,7 @@ void ASkylandersHexCharacter::UseAbility2()
 		float CooldownScale = 1.2f - 0.04f * AbilityLevels[1];
 		Ability2_RemainingCooldown = Ability2_Cooldown * CooldownScale * GetCooldownMultiplier();
 
-		if (AbilitySound) UGameplayStatics::PlaySoundAtLocation(this, AbilitySound, GetActorLocation());
+		SkylandersSound::PlayUnit(this, TEXT("ability"), GetActorLocation(), AbilitySound);
 		PlayAnimOnSlot(Ability2Anim, 1.2f);
 
 		// Wall rises perpendicular to the aim direction, longer at higher ranks
@@ -237,7 +238,7 @@ void ASkylandersHexCharacter::UseAbility3()
 		float CooldownScale = 1.2f - 0.04f * AbilityLevels[2];
 		Ability3_RemainingCooldown = Ability3_Cooldown * CooldownScale * GetCooldownMultiplier();
 
-		if (AbilitySound) UGameplayStatics::PlaySoundAtLocation(this, AbilitySound, GetActorLocation());
+		SkylandersSound::PlayUnit(this, TEXT("ability"), GetActorLocation(), AbilitySound);
 		PlayAnimOnSlot(RainOfSkullsAnim, 1.0f);
 
 		FVector SpawnLoc = GetGroundAimPoint(1050.0f - 250.0f);
@@ -276,7 +277,7 @@ void ASkylandersHexCharacter::UseAbility4()
 		float CooldownScale = 1.2f - 0.04f * AbilityLevels[3];
 		Ability4_RemainingCooldown = Ability4_Cooldown * CooldownScale * GetUltCooldownMultiplier();
 
-		if (AbilitySound) UGameplayStatics::PlaySoundAtLocation(this, AbilitySound, GetActorLocation());
+		SkylandersSound::PlayUnit(this, TEXT("ability"), GetActorLocation(), AbilitySound);
 		PlayAnimOnSlot(YamatoAnim, 1.0f);
 
 		const float NovaRadius = 550.0f;

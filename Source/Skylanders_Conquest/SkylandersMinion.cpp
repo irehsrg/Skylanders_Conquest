@@ -1,6 +1,7 @@
 // Skylanders Conquest - Minion Implementation
 
 #include "SkylandersMinion.h"
+#include "SkylandersSoundLibrary.h"
 #include "SkylandersSpriteFX.h"
 #include "SkylandersSmokeTest.h"
 #include "SkylandersHitFlash.h"
@@ -726,6 +727,10 @@ void ASkylandersMinion::Die()
 
 	const float DeathLinger = CombatAnims.PlayDeath(GetMesh());
 	ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::DeathPuff, GetActorLocation(), 0.7f);
+	if (USoundBase* DeathClip = SkylandersSound::GetVariant(TEXT("minion_death")))
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, DeathClip, GetActorLocation(), 0.6f, FMath::FRandRange(0.92f, 1.08f));
+	}
 	if (DeathLinger <= 0.0f)
 	{
 		SetActorHiddenInGame(true);

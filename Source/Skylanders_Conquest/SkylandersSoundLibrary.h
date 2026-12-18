@@ -30,4 +30,19 @@ namespace SkylandersSound
 	// Throttled to one per 0.05 s per instigator so a cone/line ability that hits
 	// a whole wave plays one sound, not a dozen stacked ones.
 	SKYLANDERS_CONQUEST_API void PlayHit(const UObject* Instigator, const FVector& Location, bool bHeavy);
+
+	// ---- Per-unit sounds (the game's own clips, staged by Scripts/stage_game_sfx.py) ----
+	// Assets are named <Key>_<Event>[_1..3], e.g. Hex_attack_2, TreeRex_ult.
+
+	// Random pick among <Base>_1.._3 that exist, else <Base>, else null.
+	SKYLANDERS_CONQUEST_API USoundBase* GetVariant(const FString& Base);
+
+	// Which unit an actor sounds like. AI units register theirs (the model folder);
+	// player characters are recognised by class.
+	SKYLANDERS_CONQUEST_API void SetKey(const UObject* Unit, const FString& Key);
+	SKYLANDERS_CONQUEST_API FString KeyFor(const UObject* Unit);
+
+	// Plays <Key>_<Event> for the unit, or Fallback when that unit has no such clip.
+	SKYLANDERS_CONQUEST_API void PlayUnit(const UObject* Unit, const TCHAR* Event, const FVector& Location,
+		USoundBase* Fallback = nullptr, float Volume = 1.0f);
 }
