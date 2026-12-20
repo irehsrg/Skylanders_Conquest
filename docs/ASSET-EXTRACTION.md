@@ -576,3 +576,28 @@ skeleton, skin weights, textures and its own named clips. This supersedes the
   CastleHeavy, Zapper_Heavy jungle camps; Rat_Melee imported as a spare.
 - The same route should work for the playable Skylanders (`anims/Skylanders/*.hka`),
   which would give them their full clip sets instead of the third-party rips.
+
+## Playable Skylanders re-converted from the dump (2026-12-19)
+
+Hex, TreeRex, Spyro, StealthElf, KaosSensei, ChompyMage and Cynder now come from
+the dump through the same route as the enemies (`igz_actor.py` ->
+`blender_actor_export.py` -> `ImportEnemies.py` with
+`SKY_ENEMY_SRC=D:/SkylandersExtract/converted/heroes`). They replace the
+third-party rips in place under `/Game/Characters/<Name>`, which only had the
+kart-driving `drive_idle` / `drive_run` loops; the dump has the real `idle`,
+`run`, `walk`, `jump`, `falling`, `land` and every ability clip. Trigger Happy
+was converted too (`heroes/TriggerHappy`) but NOT imported: his Blueprint and
+hand-named clips still use the old rip.
+
+Three things that cost time:
+
+- **Pose leak in the Blender exporter.** A channel the next clip does not
+  animate kept the previous clip's value, so one clip's bone scaling (Kaos'
+  big-head move, head x26) was baked into every clip exported after it.
+  `set_action` now resets the pose before every clip. The first enemy import
+  (2026-12-18) had the same fault and was re-exported.
+- **Converted models face +Y in Unreal**, not +X like the old rips. Every user
+  sets mesh yaw -90 (minion, buff camp, AI god table, Hex / TreeRex / Spyro).
+- **Mesh bounds are useless for sizing** (bind pose, spread wings, props).
+  Scales and foot offsets were taken from the smoke test's "ground" probe lines
+  (`feet-floor=` / `height=`), which skin the real idle pose.

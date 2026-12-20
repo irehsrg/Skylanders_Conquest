@@ -779,14 +779,18 @@ void ASkylandersEnemyGod::ApplyGodModel()
 	};
 	static const FGodModelDef Models[] =
 	{
-		// Key           Folder         Idle                        Run           Scale  MeshZ
-		{ TEXT("Spyro"),      TEXT("Spyro"),      TEXT("drive_modswap_pose01"), TEXT("drive_run"), 0.52f, -50.0f }, // no drive_idle in the rip
-		{ TEXT("StealthElf"), TEXT("StealthElf"), TEXT("drive_idle"),           TEXT("drive_run"), 1.20f, -50.0f },
-		{ TEXT("KaosSensei"), TEXT("KaosSensei"), TEXT("drive_idle"),           TEXT("drive_run"), 0.78f, -50.0f },
-		{ TEXT("ChompyMage"), TEXT("ChompyMage"), TEXT("drive_idle"),           TEXT("drive_run"), 0.53f, -50.0f },
-		{ TEXT("Cynder"),     TEXT("Cynder"),     TEXT("drive_idle"),           TEXT("drive_run"), 0.53f, -50.0f },
-		{ TEXT("Hex"),        TEXT("Hex"),        TEXT("drive_idle"),           TEXT("drive_run"), 1.00f, -50.0f },
-		{ TEXT("TreeRex"),    TEXT("TreeRex"),    TEXT("sequoiastampede_outwall"), TEXT("photosynthesiscannon_hold"), 0.55f, -50.0f },
+		// 2026-12-19: every model re-converted from the game dump with its own
+		// idle / run (the old rips only had the kart-driving "drive_*" loops).
+		// Scales and foot offsets come from the smoke ground probe: ~105-115 tall
+		// in idle, Tree Rex ~170.
+		// Key                Folder              Idle          Run          Scale  MeshZ
+		{ TEXT("Spyro"),      TEXT("Spyro"),      TEXT("idle"), TEXT("run"), 0.61f, -65.0f },
+		{ TEXT("StealthElf"), TEXT("StealthElf"), TEXT("idle"), TEXT("run"), 0.57f, -50.0f },
+		{ TEXT("KaosSensei"), TEXT("KaosSensei"), TEXT("idle"), TEXT("run"), 0.49f, -50.0f },
+		{ TEXT("ChompyMage"), TEXT("ChompyMage"), TEXT("idle"), TEXT("run"), 0.28f, -61.0f },
+		{ TEXT("Cynder"),     TEXT("Cynder"),     TEXT("idle"), TEXT("run"), 0.54f, -50.0f },
+		{ TEXT("Hex"),        TEXT("Hex"),        TEXT("idle"), TEXT("run"), 0.44f, -50.0f },
+		{ TEXT("TreeRex"),    TEXT("TreeRex"),    TEXT("idle"), TEXT("run"), 0.27f, -59.0f },
 	};
 
 	const FGodModelDef* Def = nullptr;
@@ -817,6 +821,7 @@ void ASkylandersEnemyGod::ApplyGodModel()
 	MeshComp->SetSkeletalMesh(SkelMesh);
 	MeshComp->SetRelativeLocation(FVector(0.0f, 0.0f, MeshZ));
 	MeshComp->SetRelativeScale3D(FVector(Scale));
+	MeshComp->SetRelativeRotation(FRotator(0.0f, -90.0f, 0.0f)); // dump-converted models face +Y (eyes/toes measured 2026-12-19), so turn them onto +X
 	MeshComp->SetAnimInstanceClass(USkylandersSimpleAnimInstance::StaticClass());
 	if (USkylandersSimpleAnimInstance* Simple = Cast<USkylandersSimpleAnimInstance>(MeshComp->GetAnimInstance()))
 	{

@@ -62,8 +62,9 @@ namespace
 
 UAnimSequenceBase* FSkylandersCombatAnims::LoadLocomotion(const FString& Folder, bool bRun)
 {
-	if (UAnimSequenceBase* Clip = LoadClip(Folder, bRun ? TEXT("drive_run") : TEXT("drive_idle"))) return Clip;
-	return LoadClip(Folder, bRun ? TEXT("run") : TEXT("idle"));
+	// The real on-foot loops first; "drive_*" (kart poses) only for old rips that lack them.
+	if (UAnimSequenceBase* Clip = LoadClip(Folder, bRun ? TEXT("run") : TEXT("idle"))) return Clip;
+	return LoadClip(Folder, bRun ? TEXT("drive_run") : TEXT("drive_idle"));
 }
 
 void FSkylandersCombatAnims::Load(const FString& Folder)

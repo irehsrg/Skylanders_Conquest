@@ -205,7 +205,7 @@ void ASkylandersMinion::BeginPlay()
 		{
 			MeshComp->SetSkeletalMesh(SkelMesh);
 			MeshComp->SetRelativeLocation(FVector(0.0f, 0.0f, MeshZ));
-			MeshComp->SetRelativeRotation(FRotator::ZeroRotator); // rips face +X
+			MeshComp->SetRelativeRotation(FRotator(0.0f, -90.0f, 0.0f)); // dump-converted models face +Y (eyes/toes measured 2026-12-19), so turn them onto +X
 			MeshComp->SetRelativeScale3D(FVector(Scale));
 			MeshComp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			MeshComp->SetAnimInstanceClass(USkylandersSimpleAnimInstance::StaticClass());
