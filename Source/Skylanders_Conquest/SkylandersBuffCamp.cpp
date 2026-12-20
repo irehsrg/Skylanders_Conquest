@@ -159,6 +159,7 @@ void ASkylandersBuffCamp::BeginPlay()
 				CampMesh->SetSkeletalMesh(SkelMesh);
 				CampMesh->SetRelativeLocation(FVector(0.0f, 0.0f, Def->MeshZ));
 				CampMesh->SetRelativeScale3D(FVector(Def->Scale));
+				CampMesh->SetRelativeRotation(FRotator(0.0f, -90.0f, 0.0f)); // dump-converted models face +Y (eyes/toes measured 2026-12-19), so turn them onto +X
 				CampMesh->SetAnimInstanceClass(USkylandersSimpleAnimInstance::StaticClass());
 				if (USkylandersSimpleAnimInstance* Simple = Cast<USkylandersSimpleAnimInstance>(CampMesh->GetAnimInstance()))
 				{

@@ -73,9 +73,9 @@ ASkylandersSpyroCharacter::ASkylandersSpyroCharacter()
 	// park the origin at the capsule centre and float him ~55 units up.
 	// Capsule: a touch wider than Trigger Happy's, just over his running height.
 	GetCapsuleComponent()->SetCapsuleSize(30.0f, 32.0f);
-	GetMesh()->SetRelativeLocation(FVector(0.0f, 0.0f, -32.0f));
-	GetMesh()->SetRelativeRotation(FRotator(0.0f, 0.0f, 0.0f)); // Interchange meshes face +X already
-	GetMesh()->SetRelativeScale3D(FVector(0.52f));
+	GetMesh()->SetRelativeLocation(FVector(0.0f, 0.0f, -46.0f)); // dump model: paws sit 14 above the skeleton origin
+	GetMesh()->SetRelativeRotation(FRotator(0.0f, -90.0f, 0.0f)); // dump-converted models face +Y (eyes/toes measured 2026-12-19), so turn them onto +X
+	GetMesh()->SetRelativeScale3D(FVector(0.61f)); // dump re-conversion, 180 tall in bind pose
 
 	// Small character: Trigger Happy's framing, look point dropped a little
 	// since Spyro stands lower to the ground.
@@ -92,11 +92,11 @@ ASkylandersSpyroCharacter::ASkylandersSpyroCharacter()
 
 	// Native Spyro animations from the ripped set. There is no drive_idle in
 	// the rip, so the kart mod-swap pose stands in as idle (same as the AI god).
-	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> IdleSeq(TEXT("/Game/Characters/Spyro/Animations/drive_modswap_pose01"));
-	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> RunSeq(TEXT("/Game/Characters/Spyro/Animations/drive_run"));
-	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> JumpSeq(TEXT("/Game/Characters/Spyro/Animations/jumppad_start"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> IdleSeq(TEXT("/Game/Characters/Spyro/Animations/idle"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> RunSeq(TEXT("/Game/Characters/Spyro/Animations/run"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> JumpSeq(TEXT("/Game/Characters/Spyro/Animations/jump"));
 	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> Flameball(TEXT("/Game/Characters/Spyro/Animations/flameball_shoot_partial"));
-	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> Breath(TEXT("/Game/Characters/Spyro/Animations/emotion_traversal_partial"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> Breath(TEXT("/Game/Characters/Spyro/Animations/flameball_charge_partial"));
 	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> ChargeIn(TEXT("/Game/Characters/Spyro/Animations/charge_in"));
 	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> ChargeFast(TEXT("/Game/Characters/Spyro/Animations/charge_fast"));
 	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> CometLand(TEXT("/Game/Characters/Spyro/Animations/railslide_land"));

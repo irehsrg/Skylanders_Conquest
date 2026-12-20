@@ -91,9 +91,12 @@ ASkylandersTreeRexCharacter::ASkylandersTreeRexCharacter()
 	// bottom. Still roughly double Trigger Happy — reads as the giant he is.
 	GetCapsuleComponent()->SetCapsuleSize(60.0f, 80.0f);
 	// Soles measured ~20 above the capsule bottom at -80 (smoke ground probe, verts)
-	GetMesh()->SetRelativeLocation(FVector(0.0f, 0.0f, -100.0f));
-	GetMesh()->SetRelativeRotation(FRotator(0.0f, 0.0f, 0.0f)); // Interchange meshes face +X already
-	GetMesh()->SetRelativeScale3D(FVector(1.0f));
+	GetMesh()->SetRelativeLocation(FVector(0.0f, 0.0f, -90.0f));
+	GetMesh()->SetRelativeRotation(FRotator(0.0f, -90.0f, 0.0f)); // dump-converted models face +Y (eyes/toes measured 2026-12-19), so turn them onto +X
+	// 2026-12-19: re-converted from the game dump, with his real idle / run /
+	// jump and the Titanic Elbow. The smoke ground probe measured him 462 tall
+	// at 0.73, so 0.32 stands him ~200: about double the other Skylanders.
+	GetMesh()->SetRelativeScale3D(FVector(0.32f));
 
 	// Giant-god camera (like SMITE's dynamic framing for large gods): pulled
 	// back and looking at a raised point so Tree Rex sits centered in frame
@@ -111,14 +114,14 @@ ASkylandersTreeRexCharacter::ASkylandersTreeRexCharacter()
 
 	// Native Tree Rex animations, hand-triaged in the editor (the rip's names
 	// are unreliable — several "drive"/pose files were kart poses or broken).
-	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> IdleSeq(TEXT("/Game/Characters/TreeRex/Animations/sequoiastampede_outwall"));
-	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> RunSeq(TEXT("/Game/Characters/TreeRex/Animations/photosynthesiscannon_hold"));
-	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> JumpSeq(TEXT("/Game/Characters/TreeRex/Animations/sequoiastampede_out"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> IdleSeq(TEXT("/Game/Characters/TreeRex/Animations/idle"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> RunSeq(TEXT("/Game/Characters/TreeRex/Animations/run"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> JumpSeq(TEXT("/Game/Characters/TreeRex/Animations/jump"));
 	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> PunchA(TEXT("/Game/Characters/TreeRex/Animations/shockwave_out_upgrade"));
-	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> SlamOut(TEXT("/Game/Characters/TreeRex/Animations/photosynthesiscannon_in"));
-	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> Brace(TEXT("/Game/Characters/TreeRex/Animations/shockwave_in"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> SlamOut(TEXT("/Game/Characters/TreeRex/Animations/shockwave_instep"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> Brace(TEXT("/Game/Characters/TreeRex/Animations/takehit_shield"));
 	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> GroveCast(TEXT("/Game/Characters/TreeRex/Animations/magicmoment_intro"));
-	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> Stampede(TEXT("/Game/Characters/TreeRex/Animations/emotion_idle_partial"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> Stampede(TEXT("/Game/Characters/TreeRex/Animations/titanicelbow"));
 	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> HitReact(TEXT("/Game/Characters/TreeRex/Animations/takehit_groundfront"));
 	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> DeathSeq(TEXT("/Game/Characters/TreeRex/Animations/knockaway_back"));
 	if (IdleSeq.Succeeded()) IdleLocomotionAnim = IdleSeq.Object;

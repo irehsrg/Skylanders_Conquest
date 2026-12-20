@@ -74,12 +74,15 @@ ASkylandersHexCharacter::ASkylandersHexCharacter()
 	Ability4_ManaCost = 100.0f;
 
 	// Hex's real body: ~94 units tall, pivot at the model's center (she hovers).
-	// Interchange-imported meshes already face +X — no yaw correction needed.
+	// (Yaw -90 below: the dump-converted model faces +Y.)
 	// The ripped animations put the ground at the skeleton origin, so the mesh
 	// sits capsule-half-height down (see Tree Rex for the full story).
 	GetCapsuleComponent()->SetCapsuleSize(34.0f, 52.0f);
 	GetMesh()->SetRelativeLocation(FVector(0.0f, 0.0f, -52.0f));
-	GetMesh()->SetRelativeRotation(FRotator(0.0f, 0.0f, 0.0f));
+	GetMesh()->SetRelativeRotation(FRotator(0.0f, -90.0f, 0.0f)); // dump-converted models face +Y (eyes/toes measured 2026-12-19), so turn them onto +X
+	// 2026-12-19: model re-converted from the game dump (real centimetres, 214
+	// tall in bind pose); 0.44 keeps her the size the old rip was at scale 1.
+	GetMesh()->SetRelativeScale3D(FVector(0.44f));
 
 	static ConstructorHelpers::FObjectFinder<USkeletalMesh> BodyMesh(TEXT("/Game/Characters/Hex/Models/Hex"));
 	if (BodyMesh.Succeeded())
@@ -90,9 +93,9 @@ ASkylandersHexCharacter::ASkylandersHexCharacter()
 	GetMesh()->SetAnimInstanceClass(USkylandersSimpleAnimInstance::StaticClass());
 
 	// Native Hex animations from the ripped set
-	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> IdleSeq(TEXT("/Game/Characters/Hex/Animations/drive_idle"));
-	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> RunSeq(TEXT("/Game/Characters/Hex/Animations/drive_run"));
-	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> JumpSeq(TEXT("/Game/Characters/Hex/Animations/jumppad_launch"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> IdleSeq(TEXT("/Game/Characters/Hex/Animations/idle"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> RunSeq(TEXT("/Game/Characters/Hex/Animations/run"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> JumpSeq(TEXT("/Game/Characters/Hex/Animations/jump"));
 	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> OrbL(TEXT("/Game/Characters/Hex/Animations/conjurephantomorb_left_partial"));
 	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> OrbR(TEXT("/Game/Characters/Hex/Animations/conjurephantomorb_right_partial"));
 	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> BigOrb(TEXT("/Game/Characters/Hex/Animations/twicetheorbage_partial"));

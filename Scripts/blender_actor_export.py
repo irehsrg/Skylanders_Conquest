@@ -48,6 +48,15 @@ print('IMPORTED %s: %d mesh objects, %d bones, %d actions' % (
 def set_action(act):
     if arm.animation_data is None:
         arm.animation_data_create()
+    # Reset the pose FIRST, every time. A channel the next clip does not animate
+    # keeps whatever the previous clip left in it, so one clip's bone scaling
+    # (Kaos' big-head move: head x26) was baked into every clip exported after it.
+    arm.animation_data.action = None
+    for pb in arm.pose.bones:
+        pb.location = (0, 0, 0)
+        pb.rotation_quaternion = (1, 0, 0, 0)
+        pb.rotation_euler = (0, 0, 0)
+        pb.scale = (1, 1, 1)
     arm.animation_data.action = act
     if act is not None and hasattr(arm.animation_data, 'action_slot') and getattr(act, 'slots', None):
         try:
