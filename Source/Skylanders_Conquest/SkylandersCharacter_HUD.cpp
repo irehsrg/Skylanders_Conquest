@@ -7,6 +7,7 @@
 #include "SkylandersCharacter.h"
 #include "SkylandersSoundLibrary.h"
 #include "SkylandersSpriteFX.h"
+#include "SkylandersAbilityProp.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
@@ -529,12 +530,26 @@ void ASkylandersCharacter::UseAbility1()
 		float LineDamage = GetEffectivePower() * 3.5f * RankScale;
 		FVector EndLoc = StartLoc + AimDir * LineRange;
 
-		// Gold beam visual - stretched cube along the line
-		// (cube default is 100x100x100: scale X = range/100, Y and Z thin)
-		SpawnColoredMeshVFX(TEXT("/Engine/BasicShapes/Cube"),
-			(StartLoc + EndLoc) * 0.5f, AimDir.Rotation(),
-			FVector(LineRange / 100.0f, LineWidth / 100.0f, 0.15f),
-			FLinearColor(1.0f, 0.85f, 0.0f), 0.6f);
+		// A giant gold coin rolls down the line (was a flat yellow slab)
+		{
+			FSkyPropFlight Coin;
+			Coin.Start = StartLoc + AimDir * 60.0f;
+			Coin.End = EndLoc;
+			Coin.TravelTime = 0.32f;
+			Coin.Size = 95.0f;
+			Coin.MeshRotation = FRotator(90.0f, 0.0f, 0.0f); // the coin lies flat: stand it up, face to the line
+			Coin.Spin = FRotator(0.0f, 720.0f, 0.0f);
+			Coin.MaterialPath = TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"); // the model has no texture
+			Coin.Color = FLinearColor(1.0f, 0.68f, 0.10f);
+			Coin.bTrail = true;
+			Coin.TrailKind = ESkyFX::CoinImpact;
+			Coin.TrailEvery = 0.06f;
+			Coin.TrailScale = 0.45f;
+			Coin.bImpactFX = true;
+			Coin.ImpactKind = ESkyFX::CoinImpact;
+			Coin.ImpactScale = 1.2f;
+			ASkylandersAbilityProp::Launch(this, TEXT("/Game/VFX/Props/TriggerHappy/SM_CoinBig.SM_CoinBig"), Coin);
+		}
 		ASkylandersSpriteFX::Spawn(this, ESkyFX::MuzzleFlash, StartLoc + AimDir * 40.0f, 1.6f);
 		for (int32 FXStep = 1; FXStep <= 3; ++FXStep)
 		{
@@ -604,6 +619,40 @@ void ASkylandersCharacter::UseAbility2()
 			AoE->ExplosionRadius = 250.0f;
 			AoE->DetonationDelay = 0.4f;
 		}
+
+		// The pot itself, lobbed from his hands to land as the blast goes off,
+		// then a spray of coins out of it
+		const float Floor = GetActorLocation().Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+		const FVector Landing(SpawnLoc.X, SpawnLoc.Y, Floor + 22.0f);
+		FSkyPropFlight Pot;
+		Pot.Start = GetActorLocation() + GetActorForwardVector() * 45.0f + FVector(0.0f, 0.0f, 35.0f);
+		Pot.End = Landing;
+		Pot.TravelTime = 0.4f;
+		Pot.ArcHeight = 230.0f;
+		Pot.Size = 58.0f;
+		Pot.Spin = FRotator(-540.0f, 0.0f, 0.0f);
+		Pot.Linger = 0.7f;
+		Pot.bImpactFX = true;
+		Pot.ImpactKind = ESkyFX::CoinImpact;
+		Pot.ImpactScale = 1.6f;
+		ASkylandersAbilityProp::Launch(this, TEXT("/Game/VFX/Props/TriggerHappy/SM_PotOfGold.SM_PotOfGold"), Pot);
+		for (int32 CoinIndex = 0; CoinIndex < 10; ++CoinIndex)
+		{
+			const float Angle = CoinIndex * (2.0f * PI / 10.0f) + FMath::FRandRange(-0.25f, 0.25f);
+			const float Reach = FMath::FRandRange(120.0f, 240.0f);
+			FSkyPropFlight Coin;
+			Coin.StartDelay = 0.4f;
+			Coin.Start = Landing;
+			Coin.End = Landing + FVector(FMath::Cos(Angle) * Reach, FMath::Sin(Angle) * Reach, -14.0f);
+			Coin.TravelTime = FMath::FRandRange(0.3f, 0.45f);
+			Coin.ArcHeight = FMath::FRandRange(90.0f, 170.0f);
+			Coin.Linger = 0.5f;
+			Coin.Size = 26.0f;
+			Coin.MaterialPath = TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial");
+			Coin.Color = FLinearColor(1.0f, 0.68f, 0.10f);
+			Coin.Spin = FRotator(FMath::FRandRange(400.0f, 900.0f), FMath::FRandRange(-300.0f, 300.0f), 0.0f);
+			ASkylandersAbilityProp::Launch(this, TEXT("/Game/VFX/Props/TriggerHappy/SM_Coin.SM_Coin"), Coin);
+		}
 	}
 }
 
@@ -650,6 +699,15 @@ void ASkylandersCharacter::UseAbility3()
 
 		bMachineGunActive = true;
 		MachineGunRemainingTime = MachineGunDuration;
+
+		// His tripod machine gun, set down in front of him for the duration
+		// (TickMachineGun hides it again). The model's barrels point along its
+		// own +Y, hence the quarter turn.
+		if (!MachineGunProp)
+		{
+			MachineGunProp = AttachAbilityProp(TEXT("/Game/VFX/Props/TriggerHappy/SM_SuperMachineGun.SM_SuperMachineGun"),
+				105.0f, FVector(62.0f, 0.0f, 0.0f), FRotator(0.0f, -90.0f, 0.0f), true);
+		}
 
 		PlayAnimOnSlot(MachineGunStartAnim, 1.0f);
 

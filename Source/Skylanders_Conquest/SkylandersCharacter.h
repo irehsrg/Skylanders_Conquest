@@ -824,6 +824,17 @@ protected:
 	// MeshPath e.g. "/Engine/BasicShapes/Sphere". Returns the actor (for manual scaling).
 	AActor* SpawnColoredMeshVFX(const TCHAR* MeshPath, const FVector& Location, const FRotator& Rotation, const FVector& Scale, const FLinearColor& Color, float Lifespan);
 
+	// A real model fixed to the character for as long as an ability lasts (the
+	// machine gun, Spyro's charge horns). Size = world size of its largest
+	// dimension. bOnFloor rests its underside on the ground below the capsule.
+	// Returns null (and shows nothing) if the model is not in the project.
+	UStaticMeshComponent* AttachAbilityProp(const TCHAR* MeshPath, float Size, const FVector& RelativeLocation,
+		const FRotator& RelativeRotation, bool bOnFloor);
+
+	// The golden machine gun he sets down for ability 3
+	UPROPERTY()
+	UStaticMeshComponent* MachineGunProp = nullptr;
+
 	// Tick phases, called in order from Tick() (see SkylandersCharacter.cpp)
 	void TickRegenAndIncome(float DeltaTime);
 	void TickRecall(float DeltaTime);

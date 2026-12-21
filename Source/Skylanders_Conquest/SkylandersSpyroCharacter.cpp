@@ -2,6 +2,9 @@
 
 #include "SkylandersSpyroCharacter.h"
 #include "SkylandersSpriteFX.h"
+#include "SkylandersAbilityProp.h"
+#include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "SkylandersKillFeedWidget.h"
 #include "SkylandersSimpleAnimInstance.h"
 #include "SkylandersCameraShake.h"
@@ -79,8 +82,8 @@ ASkylandersSpyroCharacter::ASkylandersSpyroCharacter()
 
 	// Small character: Trigger Happy's framing, look point dropped a little
 	// since Spyro stands lower to the ground.
-	BaseCameraDistance = 340.0f;
-	BaseCameraPivotHeight = 73.0f;
+	BaseCameraDistance = 430.0f; // playtest 2026-12-20: camera sat too close on the new model
+	BaseCameraPivotHeight = 85.0f;
 
 	static ConstructorHelpers::FObjectFinder<USkeletalMesh> BodyMesh(TEXT("/Game/Characters/Spyro/Models/Spyro"));
 	if (BodyMesh.Succeeded())
@@ -153,6 +156,8 @@ void ASkylandersSpyroCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+	if (ChargeHornsProp) ChargeHornsProp->SetVisibility(bCharging && CurrentHealth > 0.0f);
+
 	// Dying mid-dash must not keep sliding the corpse (or leave him flying)
 	if (CurrentHealth <= 0.0f)
 	{
@@ -219,7 +224,32 @@ void ASkylandersSpyroCharacter::UseAbility1()
 
 		// Visual narrower than the true hit arc (MinDot 0.55 is ~57 degrees each
 		// side): a full-width wedge would blanket the screen
-		SpawnFireCone(Mouth, Dir, BreathRange, BreathRange * 0.6f, 25.0f, SpyroFire, 0.5f);
+		// A fan of fireballs that swell as they fly (was a flat orange wedge).
+		// The game draws his fire with sprites only, so these are glowing
+		// spheres trailing flame puffs.
+		for (int32 Ball = -2; Ball <= 2; ++Ball)
+		{
+			const FVector BallDir = Dir.RotateAngleAxis(Ball * 13.0f, FVector::UpVector);
+			FSkyPropFlight Fire;
+			Fire.Start = Mouth + BallDir * 30.0f;
+			Fire.End = Mouth + BallDir * (BreathRange * (Ball == 0 ? 1.0f : 0.9f));
+			Fire.StartDelay = 0.03f * FMath::Abs(Ball);
+			Fire.TravelTime = 0.34f;
+			Fire.bFaceTravel = false;
+			Fire.MaterialPath = TEXT("/Game/VFX/M_AimTargeter.M_AimTargeter");
+			Fire.Color = FLinearColor(3.0f, 0.9f, 0.12f);
+			Fire.Opacity = 0.9f;
+			Fire.Size = 30.0f;
+			Fire.EndSize = 85.0f;
+			Fire.bTrail = true;
+			Fire.TrailKind = ESkyFX::FireBurst;
+			Fire.TrailEvery = 0.06f;
+			Fire.TrailScale = 0.4f;
+			Fire.bImpactFX = true;
+			Fire.ImpactKind = ESkyFX::FireBurst;
+			Fire.ImpactScale = 0.8f;
+			ASkylandersAbilityProp::Launch(this, TEXT("/Engine/BasicShapes/Sphere.Sphere"), Fire);
+		}
 
 		int32 HitCount = DamageEnemiesInCone(Mouth, Dir, BreathRange, 0.55f, BreathDamage, 0.3f);
 		UE_LOG(LogTemp, Log, TEXT("Flame Breath hit %d targets for up to %.0f damage"), HitCount, BreathDamage);
@@ -255,6 +285,23 @@ void ASkylandersSpyroCharacter::UseAbility2()
 		ChargeElapsed = 0.0f;
 		bChargeFastPlaying = false;
 		bCharging = true;
+
+		// The big translucent ram horns from the game, carried ahead of his head
+		if (!ChargeHornsProp)
+		{
+			ChargeHornsProp = AttachAbilityProp(TEXT("/Game/VFX/Props/Spyro/SM_HornsFX.SM_HornsFX"),
+				95.0f, FVector(55.0f, 0.0f, 10.0f), FRotator(0.0f, -90.0f, 0.0f), false);
+			if (ChargeHornsProp)
+			{
+				if (UMaterialInterface* Glow = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/VFX/M_AimTargeter.M_AimTargeter")))
+				{
+					UMaterialInstanceDynamic* Dyn = UMaterialInstanceDynamic::Create(Glow, this);
+					Dyn->SetVectorParameterValue(FName("Color"), FLinearColor(4.0f, 1.8f, 0.4f));
+					Dyn->SetScalarParameterValue(FName("Opacity"), 0.55f);
+					for (int32 Slot = 0; Slot < ChargeHornsProp->GetNumMaterials(); ++Slot) ChargeHornsProp->SetMaterial(Slot, Dyn);
+				}
+			}
+		}
 	}
 }
 
@@ -294,10 +341,11 @@ void ASkylandersSpyroCharacter::FinishCharge()
 	float RankScale = 0.6f + 0.08f * FMath::Max(ChargeRank, 1);
 	float RamDamage = GetEffectivePower() * 2.0f * RankScale;
 
-	SpawnColoredMeshVFX(TEXT("/Engine/BasicShapes/Cube"),
-		ChargeStart + ChargeDir * (PathLength * 0.5f), ChargeDir.Rotation(),
-		FVector(PathLength / 100.0f, (RamWidth * 2.0f) / 100.0f, 0.1f),
-		SpyroPurple, 0.4f);
+	// Scorch puffs along the path he covered (was a flat purple slab)
+	for (float Along = 80.0f; Along < PathLength; Along += 130.0f)
+	{
+		ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::FireBurst, ChargeStart + ChargeDir * Along, 0.5f);
+	}
 	ASkylandersSpriteFX::Spawn(this, ESkyFX::FireBurst, ChargeStart, 0.7f);
 
 	int32 HitCount = DamageEnemiesInLine(ChargeStart, ChargeDir, PathLength, RamWidth, RamDamage);

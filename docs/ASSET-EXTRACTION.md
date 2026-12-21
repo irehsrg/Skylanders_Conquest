@@ -601,3 +601,25 @@ Three things that cost time:
 - **Mesh bounds are useless for sizing** (bind pose, spread wings, props).
   Scales and foot offsets were taken from the smoke test's "ground" probe lines
   (`feet-floor=` / `height=`), which skin the real idle pose.
+
+## Bolt-on parts and ability props (2026-12-21)
+
+- **Bolt-ons.** Some character parts are not in the actor file: the game attaches
+  separate static models to bones at runtime (`<Name>_CharacterData.igz`,
+  `BoltOnData` / `CBoltPoint`). Spyro's horns and tail tip and Stealth Elf's
+  daggers are such parts. `igz_actor.py --bolt-ons auto|none|list|name,name`
+  (default `auto`) bakes the default ones into the mesh, skinned to their bone.
+  The skeleton is unchanged, so only the mesh needs re-importing. Bolt points
+  with a rotation are skipped; offsets are unproven (Chompy Mage's staff came
+  out misplaced and is left off).
+- **Ability props.** `stage_ability_props.py` + `blender_prop_export.py` convert
+  the static models abilities use (pot of gold, coins, machine gun, skull,
+  bones, charge horns...) to `D:\SkylandersExtract\converted\ability_props\`
+  (see `MANIFEST.md` there). `ImportAbilityProps.py` imports them to
+  `/Game/VFX/Props/<Character>/SM_<Prop>`. In game they are flown by
+  `ASkylandersAbilityProp` (cosmetic only, sized by bounds so import scale does
+  not matter) or fixed to the character with `AttachAbilityProp`.
+- Hex's Phantom Orb and Spyro's fire have **no model** in the game (sprites
+  only); ours are glowing spheres with sprite trails.
+- Scripted play-in-editor checks can pick the character with the `SKY_CHARACTER`
+  environment variable (same effect as `-SkyCharacter=`).

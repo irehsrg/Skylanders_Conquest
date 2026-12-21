@@ -35,7 +35,7 @@ ASkylandersEnemy::ASkylandersEnemy()
 
 	// Movement - enable for AI chasing
 	GetCharacterMovement()->GravityScale = 1.0f;
-	GetCharacterMovement()->MaxWalkSpeed = 300.0f;
+	GetCharacterMovement()->MaxWalkSpeed = 255.0f;
 	GetCharacterMovement()->bOrientRotationToMovement = false; // We handle rotation manually
 	GetCharacterMovement()->BrakingDecelerationWalking = 1000.0f;
 	// RVO avoidance: units steer around each other on the ground plane instead
@@ -76,7 +76,7 @@ ASkylandersEnemy::ASkylandersEnemy()
 	AggroRange = 800.0f;
 	AttackRange = 120.0f;
 	LeashRange = 1500.0f;
-	ChaseSpeed = 300.0f;
+	ChaseSpeed = 255.0f;
 	AttackCooldown = 1.5f;
 	AttackTimer = 0.0f;
 	CurrentState = EEnemyState::Idle;

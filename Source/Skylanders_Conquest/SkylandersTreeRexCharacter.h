@@ -40,6 +40,13 @@ protected:
 	// Barkskin state
 	FTimerHandle BarkskinTimerHandle;
 
+	// Shockwave Slam plays in two parts: arms up (shockwave_in), then the slam
+	// (shockwave_out). The damage waits for the slam to land.
+	UPROPERTY()
+	UAnimSequenceBase* SlamOutAnim = nullptr;
+	FTimerHandle SlamSwingTimerHandle;
+	FTimerHandle SlamImpactTimerHandle;
+
 	// Healing Grove state
 	FTimerHandle HealingGroveTimerHandle;
 	int32 HealingGroveTicksRemaining;

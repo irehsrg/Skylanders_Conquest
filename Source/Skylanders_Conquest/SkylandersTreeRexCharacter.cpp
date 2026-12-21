@@ -65,8 +65,8 @@ ASkylandersTreeRexCharacter::ASkylandersTreeRexCharacter()
 	// Titan's Wrath charge defaults
 	bTitanCharging = false;
 	TitanChargeRemaining = 0.0f;
-	TitanChargeDuration = 0.55f;    // ~2-3 steps of forward travel
-	TitanChargeSpeed = 1000.0f;     // 1000 * 0.55 ~= 550 uu of travel
+	TitanChargeDuration = 0.70f;    // titanicelbow touches down 0.70 s in (root-height track of the clip)
+	TitanChargeSpeed = 800.0f;      // 800 * 0.70 ~= 560 uu of travel
 	TitanChargeDir = FVector::ForwardVector;
 	TitanChargeAbilityRank = 0;
 
@@ -118,9 +118,10 @@ ASkylandersTreeRexCharacter::ASkylandersTreeRexCharacter()
 	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> RunSeq(TEXT("/Game/Characters/TreeRex/Animations/run"));
 	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> JumpSeq(TEXT("/Game/Characters/TreeRex/Animations/jump"));
 	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> PunchA(TEXT("/Game/Characters/TreeRex/Animations/shockwave_out_upgrade"));
-	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> SlamOut(TEXT("/Game/Characters/TreeRex/Animations/shockwave_instep"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> SlamOut(TEXT("/Game/Characters/TreeRex/Animations/shockwave_in"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> SlamDown(TEXT("/Game/Characters/TreeRex/Animations/shockwave_out"));
 	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> Brace(TEXT("/Game/Characters/TreeRex/Animations/takehit_shield"));
-	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> GroveCast(TEXT("/Game/Characters/TreeRex/Animations/magicmoment_intro"));
+	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> GroveCast(TEXT("/Game/Characters/TreeRex/Animations/magicmoment_levelspawn")); // 0.83 s; the old pick ran 4 s for a self-heal
 	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> Stampede(TEXT("/Game/Characters/TreeRex/Animations/titanicelbow"));
 	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> HitReact(TEXT("/Game/Characters/TreeRex/Animations/takehit_groundfront"));
 	static ConstructorHelpers::FObjectFinder<UAnimSequenceBase> DeathSeq(TEXT("/Game/Characters/TreeRex/Animations/knockaway_back"));
@@ -129,7 +130,8 @@ ASkylandersTreeRexCharacter::ASkylandersTreeRexCharacter()
 	if (JumpSeq.Succeeded()) JumpAnim = JumpSeq.Object;
 	if (PunchA.Succeeded()) AttackLeftAnim = PunchA.Object;
 	if (PunchA.Succeeded()) AttackRightAnim = PunchA.Object; // shockwave_out_upgrade cannon swing (user pick)
-	if (SlamOut.Succeeded()) Ability1Anim = SlamOut.Object;   // Shockwave Slam
+	if (SlamOut.Succeeded()) Ability1Anim = SlamOut.Object;   // Shockwave Slam: arms up
+	if (SlamDown.Succeeded()) SlamOutAnim = SlamDown.Object;  // ...and down
 	if (Brace.Succeeded()) Ability2Anim = Brace.Object;       // Barkskin
 	if (GroveCast.Succeeded()) HealingGroveAnim = GroveCast.Object; // Healing Grove
 	if (Stampede.Succeeded()) YamatoAnim = Stampede.Object;   // Titan's Wrath (ultimate)
@@ -206,27 +208,41 @@ void ASkylandersTreeRexCharacter::UseAbility1()
 		Ability1_RemainingCooldown = Ability1_Cooldown * CooldownScale * GetCooldownMultiplier();
 
 		SkylandersSound::PlayUnit(this, TEXT("ability"), GetActorLocation(), AbilitySound);
-		PlayAnimOnSlot(Ability1Anim, 1.0f);
+		// Timing from the clips: shockwave_in raises the arms over 0.5 s (played
+		// at 1.25x = 0.40 s), shockwave_out brings them down and is on the
+		// ground ~0.12 s in. The hit used to land the instant the key was pressed.
+		const float SwingAt = 0.40f;
+		const float ImpactAt = 0.52f;
+		PlayAnimOnSlot(Ability1Anim, 1.25f);
 
 		const float SlamRadius = 420.0f;
 		float RankScale = 0.6f + 0.08f * AbilityLevels[0];
-		float SlamDamage = GetEffectivePower() * 2.4f * RankScale;
+		const float SlamDamage = GetEffectivePower() * 2.4f * RankScale;
 
 		// Ground-targeted: land the slam where the slider circle sits
 		FVector SlamCenter = GetGroundAimPoint(AbilityAimRange[0] - SlamRadius);
 		SlamCenter.Z = GetActorLocation().Z;
 
-		// Shockwave ring visual
+		// Faint telegraph where it will land
 		SpawnColoredMeshVFX(TEXT("/Engine/BasicShapes/Cylinder"),
 			SlamCenter - FVector(0, 0, 90.0f), FRotator::ZeroRotator,
-			FVector(SlamRadius / 50.0f, SlamRadius / 50.0f, 0.06f), BarkGreen, 0.6f);
-		ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::GroundShock, SlamCenter, SlamRadius / 350.0f,
-			FLinearColor(0.7f, 1.0f, 0.5f));
-		ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::LeafBurst, SlamCenter, SlamRadius / 260.0f);
+			FVector(SlamRadius / 50.0f, SlamRadius / 50.0f, 0.03f), BarkGreen, ImpactAt);
 
-		int32 HitCount = DamageEnemiesInSphere(SlamCenter, SlamRadius, SlamDamage);
-		UE_LOG(LogTemp, Log, TEXT("Shockwave Slam hit %d targets for %.0f damage"), HitCount, SlamDamage);
-		if (HitCount > 0) AddCoins(HitCount);
+		FTimerManager& Timers = GetWorld()->GetTimerManager();
+		Timers.SetTimer(SlamSwingTimerHandle, FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			if (CurrentHealth > 0.0f) PlayAnimOnSlot(SlamOutAnim, 1.0f);
+		}), SwingAt, false);
+		Timers.SetTimer(SlamImpactTimerHandle, FTimerDelegate::CreateWeakLambda(this, [this, SlamCenter, SlamRadius, SlamDamage]()
+		{
+			if (CurrentHealth <= 0.0f) return;
+			ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::GroundShock, SlamCenter, SlamRadius / 350.0f,
+				FLinearColor(0.7f, 1.0f, 0.5f));
+			ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::LeafBurst, SlamCenter, SlamRadius / 260.0f);
+			const int32 HitCount = DamageEnemiesInSphere(SlamCenter, SlamRadius, SlamDamage);
+			UE_LOG(LogTemp, Log, TEXT("Shockwave Slam hit %d targets for %.0f damage"), HitCount, SlamDamage);
+			if (HitCount > 0) AddCoins(HitCount);
+		}), ImpactAt, false);
 	}
 }
 

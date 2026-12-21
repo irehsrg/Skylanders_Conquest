@@ -41,7 +41,7 @@ ASkylandersMinion::ASkylandersMinion()
 
 	// Movement - must disable controller rotation so movement input works
 	bUseControllerRotationYaw = false;
-	GetCharacterMovement()->MaxWalkSpeed = 350.0f;
+	GetCharacterMovement()->MaxWalkSpeed = 300.0f;
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->RotationRate = FRotator(0.0f, 720.0f, 0.0f);
 	// RVO avoidance: minions steer around each other and the player on the
@@ -76,7 +76,7 @@ ASkylandersMinion::ASkylandersMinion()
 	AttackDamage = 12.0f;
 	AttackRange = 120.0f;
 	AggroRange = 500.0f;
-	MoveSpeed = 350.0f;
+	MoveSpeed = 300.0f;
 	AttackCooldown = 1.5f;
 	XPReward = 15.0f;
 	CoinReward = 8;
@@ -134,7 +134,7 @@ void ASkylandersMinion::BeginPlay()
 		// a ranged minion could never walk toward anything it wasn't already
 		// standing in range of.
 		AggroRange = 700.0f;
-		MoveSpeed = 300.0f;
+		MoveSpeed = 300.0f; // same pace as melee, so the archers stay with the wave instead of trailing
 		XPReward = 20.0f;
 		CoinReward = 12;
 

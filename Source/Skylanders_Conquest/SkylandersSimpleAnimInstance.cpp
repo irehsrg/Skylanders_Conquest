@@ -330,10 +330,68 @@ static const FFirstFramePin& GetFirstFramePin(UAnimSequenceBase* Sequence, FPose
 	return Cache.Add(Sequence, Pin);
 }
 
+// Skeletons converted from the game dump have a wrapper bone 0 ("<Name>_Armature",
+// scale 100, rotated) with the real root at bone 1, and the travel is spread
+// differently per character: the Troll's run moves the root 4 m back while the
+// pelvis moves 4 m forward (net zero), Tree Rex parents his thighs straight to
+// the root. Pinning bones by index made those bodies slide back and forth over
+// their capsules. Instead: pick the root's biggest child branch as the body
+// anchor and shift the ROOT so that anchor keeps its reference-pose horizontal
+// position in component space. Height is left alone, so hops and leaps show.
+static bool LockDumpSkeletonRoot(FPoseContext& Pose)
+{
+	const FBoneContainer& Bones = Pose.Pose.GetBoneContainer();
+	const FReferenceSkeleton& Ref = Bones.GetReferenceSkeleton();
+	const int32 Num = Ref.GetNum();
+	if (Num < 3 || !Ref.GetBoneName(0).ToString().Contains(TEXT("armature"), ESearchCase::IgnoreCase))
+	{
+		return false;
+	}
+	const int32 RootMesh = 1;
+
+	// Which direct child of the root owns the most bones?
+	TArray<int32, TInlineAllocator<128>> TopChild;
+	TArray<int32, TInlineAllocator<128>> Count;
+	TopChild.Init(INDEX_NONE, Num);
+	Count.Init(0, Num);
+	int32 AnchorMesh = INDEX_NONE;
+	for (int32 Bone = RootMesh + 1; Bone < Num; ++Bone)
+	{
+		const int32 Parent = Ref.GetParentIndex(Bone);
+		if (Parent == RootMesh) TopChild[Bone] = Bone;
+		else if (Parent > RootMesh) TopChild[Bone] = TopChild[Parent];
+		const int32 Top = TopChild[Bone];
+		if (Top == INDEX_NONE) continue;
+		++Count[Top];
+		if (AnchorMesh == INDEX_NONE || Count[Top] > Count[AnchorMesh]) AnchorMesh = Top;
+	}
+	if (AnchorMesh == INDEX_NONE) return false;
+
+	const FCompactPoseBoneIndex ArmC = Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(0));
+	const FCompactPoseBoneIndex RootC = Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(RootMesh));
+	const FCompactPoseBoneIndex AnchorC = Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(AnchorMesh));
+	if (!Pose.Pose.IsValidIndex(ArmC) || !Pose.Pose.IsValidIndex(RootC) || !Pose.Pose.IsValidIndex(AnchorC))
+	{
+		return false;
+	}
+
+	const FTransform ArmXf = Pose.Pose[ArmC];
+	FTransform RootXf = Pose.Pose[RootC];
+	const FVector Now = (Pose.Pose[AnchorC] * RootXf * ArmXf).GetTranslation();
+	const FVector Rest = (Bones.GetRefPoseTransform(AnchorC) * Bones.GetRefPoseTransform(RootC)
+		* Bones.GetRefPoseTransform(ArmC)).GetTranslation();
+	FVector Drift = Now - Rest;
+	Drift.Z = 0.0;
+	RootXf.AddToTranslation(-ArmXf.InverseTransformVector(Drift));
+	Pose.Pose[RootC] = RootXf;
+	return true;
+}
+
 static void LockRootBone(UAnimSequenceBase* Sequence, FPoseContext& Pose,
 	TMap<const UAnimSequenceBase*, FFirstFramePin>& Cache)
 {
 	if (Pose.Pose.GetNumBones() <= 0) return;
+	if (LockDumpSkeletonRoot(Pose)) return;
 	const FFirstFramePin& Pin = GetFirstFramePin(Sequence, Pose, Cache);
 
 	// Root: centered on the capsule horizontally, first-frame height (charge

@@ -97,7 +97,7 @@ public:
 	// loop's play rate follows actual speed / this, so slows and speed buffs change
 	// the stride instead of sliding the feet. Tune per character by eye.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Animation")
-	float RunAnimSpeed = 450.0f;
+	float RunAnimSpeed = 385.0f;
 
 	// Plays a one-shot sequence over the whole body (attacks, abilities, death).
 	// bHoldLastFrame keeps the final pose instead of returning to locomotion (death).

@@ -314,7 +314,7 @@ void ASkylandersCharacter::RecalculateItemBonuses()
 	CurrentMana = FMath::Min(CurrentMana, EffectiveMaxMana);
 
 	// Apply movement speed bonus
-	BaseMaxWalkSpeed = 500.0f + ItemBonusStats.MovementSpeed;
+	BaseMaxWalkSpeed = 425.0f + ItemBonusStats.MovementSpeed;
 
 	UE_LOG(LogTemp, Log, TEXT("Item bonuses recalculated: +%.0f Power, +%.1f AS, +%.0f HP, +%.0f MP, +%.0f Prot, +%.0f MS, +%.0f%% CDR, +%.0f Pen"),
 		ItemBonusStats.Power, ItemBonusStats.AttackSpeed, ItemBonusStats.MaxHealth,

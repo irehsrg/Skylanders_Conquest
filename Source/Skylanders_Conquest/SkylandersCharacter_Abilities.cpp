@@ -539,6 +539,33 @@ AActor* ASkylandersCharacter::SpawnColoredMeshVFX(const TCHAR* MeshPath, const F
 	return VFX;
 }
 
+UStaticMeshComponent* ASkylandersCharacter::AttachAbilityProp(const TCHAR* MeshPath, float Size,
+	const FVector& RelativeLocation, const FRotator& RelativeRotation, bool bOnFloor)
+{
+	UStaticMesh* PropMesh = LoadObject<UStaticMesh>(nullptr, MeshPath);
+	if (!PropMesh) return nullptr;
+
+	UStaticMeshComponent* Prop = NewObject<UStaticMeshComponent>(this);
+	Prop->SetStaticMesh(PropMesh);
+	Prop->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Prop->SetGenerateOverlapEvents(false);
+	Prop->SetCastShadow(false);
+	Prop->SetupAttachment(GetRootComponent());
+	Prop->RegisterComponent();
+
+	const FBoxSphereBounds Bounds = PropMesh->GetBounds();
+	const float Scale = Size / FMath::Max(2.0f * Bounds.BoxExtent.GetMax(), 1.0f);
+	FVector Location = RelativeLocation;
+	if (bOnFloor)
+	{
+		const float Underside = (Bounds.Origin.Z - Bounds.BoxExtent.Z) * Scale;
+		Location.Z = -GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - Underside;
+	}
+	Prop->SetRelativeLocationAndRotation(Location, RelativeRotation);
+	Prop->SetRelativeScale3D(FVector(Scale));
+	return Prop;
+}
+
 // ========== ABILITY AIMING (SMITE-style hold-to-aim) ==========
 
 void ASkylandersCharacter::CastAbilityByIndex(int32 Index)

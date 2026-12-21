@@ -92,7 +92,7 @@ ASkylandersCharacter::ASkylandersCharacter()
 	GetCharacterMovement()->RotationRate = FRotator(0.0f, 500.0f, 0.0f);
 	GetCharacterMovement()->JumpZVelocity = 320.f; // Slightly higher hop
 	GetCharacterMovement()->AirControl = 0.1f; // Minimal air control
-	GetCharacterMovement()->MaxWalkSpeed = 500.f;
+	GetCharacterMovement()->MaxWalkSpeed = 425.f; // 2026-12-20 playtest: everything that walks is 15% slower
 	GetCharacterMovement()->MinAnalogWalkSpeed = 20.f;
 	GetCharacterMovement()->BrakingDecelerationWalking = 2000.f;
 	GetCharacterMovement()->GravityScale = 1.5f; // Slightly more floaty than before
@@ -286,7 +286,7 @@ ASkylandersCharacter::ASkylandersCharacter()
 	AttackMoveSpeedMultiplier = 0.5f; // 50% speed during attack slow
 	AttackSlowDuration = 0.65f; // Slightly under 1 second
 	AttackSlowRemainingTime = 0.0f;
-	BaseMaxWalkSpeed = 500.0f;
+	BaseMaxWalkSpeed = 425.0f;
 
 	// Ability 3 - Golden Machine Gun state
 	bMachineGunActive = false;
@@ -849,6 +849,8 @@ void ASkylandersCharacter::TickRespawnCountdown(float DeltaTime)
 
 void ASkylandersCharacter::TickMachineGun(float DeltaTime)
 {
+	if (MachineGunProp) MachineGunProp->SetVisibility(bMachineGunActive && CurrentHealth > 0.0f);
+
 	// Golden Machine Gun timer - stationary rapid fire
 	if (bMachineGunActive)
 	{
