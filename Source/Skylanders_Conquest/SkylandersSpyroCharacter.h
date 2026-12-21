@@ -50,6 +50,10 @@ protected:
 
 	// ===== Charge (ability 2) =====
 	bool bCharging = false;
+
+	// Glowing ram horns shown ahead of him while he charges
+	UPROPERTY()
+	UStaticMeshComponent* ChargeHornsProp = nullptr;
 	bool bChargeFastPlaying = false;  // switched from charge_in to charge_fast mid-dash
 	float ChargeElapsed = 0.0f;
 	float ChargeDuration = 0.35f;

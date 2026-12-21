@@ -3,6 +3,7 @@
 #include "SkylandersHexCharacter.h"
 #include "SkylandersSoundLibrary.h"
 #include "SkylandersSpriteFX.h"
+#include "SkylandersAbilityProp.h"
 #include "SkylandersKillFeedWidget.h"
 #include "SkylandersAoEExplosion.h"
 #include "SkylandersSmokeTest.h"
@@ -162,13 +163,31 @@ void ASkylandersHexCharacter::UseAbility1()
 		float RankScale = 0.6f + 0.08f * AbilityLevels[0];
 		float OrbDamage = GetEffectivePower() * 3.0f * RankScale;
 
-		// Purple orb trail visual
-		SpawnColoredMeshVFX(TEXT("/Engine/BasicShapes/Cube"),
-			StartLoc + AimDir * (OrbRange * 0.5f), AimDir.Rotation(),
-			FVector(OrbRange / 100.0f, OrbWidth / 100.0f, 0.15f),
-			HexPurple, 0.6f);
+		// The orb itself: a bright core inside a soft halo, flying the line and
+		// shedding sparks (the game has no orb model, it is all glow, so this is
+		// built from a sphere; it replaces the flat purple slab)
 		ASkylandersSpriteFX::Spawn(this, ESkyFX::MagicBurst, StartLoc + AimDir * 40.0f, 0.5f);
-		ASkylandersSpriteFX::Spawn(this, ESkyFX::MagicBurst, StartLoc + AimDir * OrbRange, 0.9f);
+		FSkyPropFlight Orb;
+		Orb.Start = StartLoc + AimDir * 50.0f;
+		Orb.End = StartLoc + AimDir * OrbRange;
+		Orb.TravelTime = 0.38f;
+		Orb.bFaceTravel = false;
+		Orb.MaterialPath = TEXT("/Game/VFX/M_AimTargeter.M_AimTargeter");
+		Orb.Size = 46.0f;
+		Orb.Color = FLinearColor(3.0f, 1.6f, 4.0f);
+		Orb.Opacity = 0.95f;
+		Orb.bTrail = true;
+		Orb.TrailEvery = 0.04f;
+		Orb.TrailScale = 0.32f;
+		Orb.bImpactFX = true;
+		Orb.ImpactScale = 0.9f;
+		ASkylandersAbilityProp::Launch(this, TEXT("/Engine/BasicShapes/Sphere.Sphere"), Orb);
+		Orb.Size = 92.0f;
+		Orb.Color = FLinearColor(1.2f, 0.35f, 2.0f);
+		Orb.Opacity = 0.32f;
+		Orb.bTrail = false;
+		Orb.bImpactFX = false;
+		ASkylandersAbilityProp::Launch(this, TEXT("/Engine/BasicShapes/Sphere.Sphere"), Orb);
 
 		int32 HitCount = DamageEnemiesInLine(StartLoc, AimDir, OrbRange, OrbWidth, OrbDamage);
 		UE_LOG(LogTemp, Log, TEXT("Phantom Orb pierced %d targets for %.0f damage each"), HitCount, OrbDamage);
@@ -217,7 +236,41 @@ void ASkylandersHexCharacter::UseAbility2()
 			{
 				WallMesh->SetCollisionProfileName(TEXT("BlockAllDynamic"));
 				WallMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+				WallMesh->SetVisibility(false); // the bones below are what you see
 			}
+		}
+
+		// Her real bones burst out of the ground along the wall
+		{
+			static const TCHAR* const BoneMeshes[] =
+			{
+				TEXT("/Game/VFX/Props/Hex/SM_Bone01.SM_Bone01"),
+				TEXT("/Game/VFX/Props/Hex/SM_BoneSpikes01.SM_BoneSpikes01"),
+				TEXT("/Game/VFX/Props/Hex/SM_Bone02.SM_Bone02"),
+				TEXT("/Game/VFX/Props/Hex/SM_BoneSpikes03.SM_BoneSpikes03"),
+				TEXT("/Game/VFX/Props/Hex/SM_Bone03.SM_Bone03"),
+				TEXT("/Game/VFX/Props/Hex/SM_BoneSpikes02.SM_BoneSpikes02"),
+			};
+			const float Floor = GetActorLocation().Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+			const FVector Along = WallRot.RotateVector(FVector::RightVector);
+			const int32 BoneCount = FMath::Max(4, FMath::RoundToInt(WallLength / 52.0f));
+			for (int32 BoneIndex = 0; BoneIndex < BoneCount; ++BoneIndex)
+			{
+				const float T = (BoneIndex + 0.5f) / BoneCount - 0.5f;
+				FVector Foot = WallCenter + Along * (T * WallLength);
+				Foot.Z = Floor - 6.0f;
+				FSkyPropFlight Bone;
+				Bone.Start = Foot - FVector(0.0f, 0.0f, 240.0f);
+				Bone.End = Foot;
+				Bone.StartDelay = 0.03f * BoneIndex;
+				Bone.TravelTime = 0.22f;
+				Bone.Linger = FMath::Max(WallLifetime - Bone.TravelTime - Bone.StartDelay, 0.1f);
+				Bone.Size = FMath::FRandRange(210.0f, 260.0f);
+				Bone.bFaceTravel = false;
+				Bone.MeshRotation = FRotator(FMath::FRandRange(-7.0f, 7.0f), FMath::FRandRange(0.0f, 360.0f), FMath::FRandRange(-7.0f, 7.0f));
+				ASkylandersAbilityProp::Launch(this, BoneMeshes[BoneIndex % UE_ARRAY_COUNT(BoneMeshes)], Bone);
+			}
+			ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::GroundShock, WallCenter, WallLength / 500.0f, FLinearColor(0.9f, 0.85f, 0.7f));
 		}
 
 		UE_LOG(LogTemp, Log, TEXT("Wall of Bones raised for %.1fs"), WallLifetime);
@@ -260,6 +313,21 @@ void ASkylandersHexCharacter::UseAbility3()
 			AoE->ExplosionRadius = 300.0f;
 			AoE->DetonationDelay = 0.5f;
 		}
+
+		// The skulls themselves, dropping in over the half second before the blast
+		{
+			FSkyPropFlight Skull;
+			Skull.Size = 56.0f;
+			Skull.bFaceTravel = false;
+			Skull.Spin = FRotator(220.0f, 0.0f, 0.0f);
+			Skull.bImpactFX = true;
+			Skull.ImpactScale = 0.45f;
+			Skull.Linger = 0.12f;
+			FVector Ground = SpawnLoc;
+			Ground.Z = GetActorLocation().Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 25.0f;
+			ASkylandersAbilityProp::Rain(this, TEXT("/Game/VFX/Props/Hex/SM_Skull.SM_Skull"), Ground, 260.0f,
+				9, 950.0f, 0.3f, 0.025f, Skull);
+		}
 	}
 }
 
@@ -291,9 +359,29 @@ void ASkylandersHexCharacter::UseAbility4()
 		ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::MagicBurst, GetActorLocation(), NovaRadius / 220.0f);
 		ASkylandersSpriteFX::SpawnOnGround(this, ESkyFX::GroundShock, GetActorLocation(), NovaRadius / 350.0f,
 			FLinearColor(0.75f, 0.5f, 1.0f));
-		SpawnColoredMeshVFX(TEXT("/Engine/BasicShapes/Cylinder"),
-			GetActorLocation() - FVector(0, 0, 80.0f), FRotator::ZeroRotator,
-			FVector(NovaRadius / 50.0f, NovaRadius / 50.0f, 0.05f), BoneWhite, 0.8f);
+		// A ring of skulls bursts outward from her to the edge of the nova
+		{
+			const int32 SkullCount = 14;
+			const FVector Center = GetActorLocation() + FVector(0.0f, 0.0f, 30.0f);
+			for (int32 SkullIndex = 0; SkullIndex < SkullCount; ++SkullIndex)
+			{
+				const float Angle = SkullIndex * (2.0f * PI / SkullCount);
+				const FVector Out(FMath::Cos(Angle), FMath::Sin(Angle), 0.0f);
+				FSkyPropFlight Skull;
+				Skull.Start = Center + Out * 60.0f;
+				Skull.End = Center + Out * (NovaRadius - 30.0f) - FVector(0.0f, 0.0f, 40.0f);
+				Skull.TravelTime = 0.42f;
+				Skull.ArcHeight = 170.0f;
+				Skull.Size = 44.0f;
+				Skull.EndSize = 62.0f;
+				Skull.bTrail = (SkullIndex % 2) == 0;
+				Skull.TrailEvery = 0.07f;
+				Skull.TrailScale = 0.35f;
+				Skull.bImpactFX = true;
+				Skull.ImpactScale = 0.6f;
+				ASkylandersAbilityProp::Launch(this, TEXT("/Game/VFX/Props/Hex/SM_Skull.SM_Skull"), Skull);
+			}
+		}
 
 		int32 HitCount = DamageEnemiesInSphere(GetActorLocation(), NovaRadius, NovaDamage);
 		UE_LOG(LogTemp, Warning, TEXT("SKULL STORM hit %d targets for %.0f damage!"), HitCount, NovaDamage);

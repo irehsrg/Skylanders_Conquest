@@ -21,7 +21,7 @@ ASkylandersMinionSpawner::ASkylandersMinionSpawner()
 	MeleeCount = 3;
 	RangedCount = 3;
 	SpawnSpread = 80.0f;
-	SpawnStaggerDelay = 0.6f; // 0.6s between each minion
+	SpawnStaggerDelay = 0.4f; // tighter wave: ~120 units apart at walk speed 300
 	WaveNumber = 0;
 	SpawnQueueIndex = 0;
 }

@@ -55,7 +55,7 @@ ASkylandersEnemyGod::ASkylandersEnemyGod()
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
 
 	// Movement
-	GetCharacterMovement()->MaxWalkSpeed = 450.0f;
+	GetCharacterMovement()->MaxWalkSpeed = 385.0f;
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->RotationRate = FRotator(0.0f, 720.0f, 0.0f);
 	GetCharacterMovement()->GravityScale = 1.0f;
@@ -110,7 +110,7 @@ ASkylandersEnemyGod::ASkylandersEnemyGod()
 	AttackDamage = 25.0f;
 	AttackRange = 800.0f;
 	AttackCooldown = 1.0f;
-	MoveSpeed = 450.0f;
+	MoveSpeed = 385.0f; // 15% slower, same pass as the player (425)
 	AggroRange = 1200.0f;
 	Level = 1;
 	XPReward = 200.0f;
@@ -255,7 +255,7 @@ void ASkylandersEnemyGod::Tick(float DeltaTime)
 		// Aggro range scaling (cap at 2000)
 		AggroRange = FMath::Min(2000.0f, AggroRange + 30.0f);
 		// Movement speed scaling (cap at 600)
-		MoveSpeed = FMath::Min(600.0f, MoveSpeed + 5.0f);
+		MoveSpeed = FMath::Min(510.0f, MoveSpeed + 5.0f);
 		GetCharacterMovement()->MaxWalkSpeed = GetWalkSpeed();
 		// Scale rewards with level
 		XPReward = 200.0f + (Level - 1) * 20.0f;
@@ -784,10 +784,10 @@ void ASkylandersEnemyGod::ApplyGodModel()
 		// Scales and foot offsets come from the smoke ground probe: ~105-115 tall
 		// in idle, Tree Rex ~170.
 		// Key                Folder              Idle          Run          Scale  MeshZ
-		{ TEXT("Spyro"),      TEXT("Spyro"),      TEXT("idle"), TEXT("run"), 0.61f, -65.0f },
+		{ TEXT("Spyro"),      TEXT("Spyro"),      TEXT("idle"), TEXT("run"), 0.61f, -50.0f },
 		{ TEXT("StealthElf"), TEXT("StealthElf"), TEXT("idle"), TEXT("run"), 0.57f, -50.0f },
 		{ TEXT("KaosSensei"), TEXT("KaosSensei"), TEXT("idle"), TEXT("run"), 0.49f, -50.0f },
-		{ TEXT("ChompyMage"), TEXT("ChompyMage"), TEXT("idle"), TEXT("run"), 0.28f, -61.0f },
+		{ TEXT("ChompyMage"), TEXT("ChompyMage"), TEXT("idle"), TEXT("run"), 0.28f, -52.0f },
 		{ TEXT("Cynder"),     TEXT("Cynder"),     TEXT("idle"), TEXT("run"), 0.54f, -50.0f },
 		{ TEXT("Hex"),        TEXT("Hex"),        TEXT("idle"), TEXT("run"), 0.44f, -50.0f },
 		{ TEXT("TreeRex"),    TEXT("TreeRex"),    TEXT("idle"), TEXT("run"), 0.27f, -59.0f },

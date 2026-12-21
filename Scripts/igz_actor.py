@@ -34,6 +34,20 @@ Usage
     python Scripts/igz_actor.py <outDir> <actor.igz> [--hka file.hka]
                                 [--root <.../nx/Output>] [--fps 30]
                                 [--clips idle,run,attack]   (substring filter)
+                                [--bolt-ons auto|none|list|name,name,...]
+
+Bolt-ons (2026-12-20)
+---------------------
+An actor IGZ is not always the whole character. Rigid parts are separate STATIC
+models under `models/Characters/**`, attached to a bone at runtime by
+`Scripts.BoltOnData` objects in `Characters/**/<Name>_CharacterData.igz`
+(Spyro's horns and tail tip, Stealth Elf's daggers, Chompy Mage's staff).
+The static model's vertices are in the bone's local space. `read_bolt_ons`
+finds them and `build` skins each one 100% to its bone, so no bone is added.
+  auto   every entry that names a default model; when several different models
+         share one bone (upgrade variants) none is taken and a note says so
+  list   print what the character data offers and exit
+  a,b    exactly these model file names (default or alternate models)
 """
 
 import glob as globmod
@@ -167,16 +181,142 @@ def read_actor(path):
 
 
 # --------------------------------------------------------------------------
+# bolt-ons: rigid static models the game attaches to a bone at runtime
+# --------------------------------------------------------------------------
+def _norm(name):
+    return re.sub(r'[^a-z0-9]', '', (name or '').lower())
+
+
+def list_bolt_ons(root, name):
+    """Every Scripts.BoltOnData in <Name>_CharacterData.igz, in file order.
+
+    BoltOnData: +0x18 default model (string index), +0x30 alternate model
+    (repose / upgrade), +0x20 pointer to a CBoltPoint.
+    CBoltPoint: +0x10 rotation (3 x f32, degrees), +0x20 uniform scale,
+    +0x24 offset (3 x f32, inches), +0x60 bone name (string index, with '_'
+    where the skeleton has spaces).
+    """
+    from igz_parse import Igz
+    hits = globmod.glob(os.path.join(root, 'Characters', '**', name + '_CharacterData.igz'),
+                        recursive=True)
+    if not hits:
+        return []
+    d = open(hits[0], 'rb').read()
+    g = Igz(d)
+    sec0 = g.descriptors[1][0]
+    objs = dict((o[0], o[1]) for o in g.objects())
+    u32 = lambda o: struct.unpack_from('<I', d, o)[0]
+
+    def model(i):
+        s = g.strings[i] if 0 < i < len(g.strings) else ''
+        s = s.replace('\\', '/')
+        return s if s.lower().startswith('models/') else None
+
+    out = []
+    for off in sorted(objs):
+        if objs[off] != 'Scripts.BoltOnData':
+            continue
+        bp = sec0 + (u32(off + 0x20) & 0x07FFFFFF)
+        if objs.get(bp) != 'CBoltPoint':
+            continue
+        bi = u32(bp + 0x60)
+        e = {'model': model(u32(off + 0x18)), 'alt': model(u32(off + 0x30)),
+             'bone': g.strings[bi] if 0 < bi < len(g.strings) else None,
+             'rot': struct.unpack_from('<3f', d, bp + 0x10),
+             'scale': struct.unpack_from('<f', d, bp + 0x20)[0],
+             'offset': struct.unpack_from('<3f', d, bp + 0x24)}
+        if (e['model'] or e['alt']) and e['bone'] and e not in out:
+            out.append(e)
+    return out
+
+
+def read_bolt_ons(root, name, select='auto'):
+    """-> (meshes ready to append to actor['meshes'], notes).
+
+    Each mesh keeps its bone-local vertices and gets 'rigid' (the entry) and
+    'mat_file'; `build` moves it onto the bone once the skeleton is known.
+    """
+    entries = list_bolt_ons(root, name)
+    notes, picked = [], []
+    if select == 'none' or not entries:
+        return [], notes
+    base = lambda p: os.path.basename(p).lower()
+    if select == 'auto':
+        by_bone = {}
+        for e in entries:
+            if e['model']:
+                by_bone.setdefault(_norm(e['bone']), []).append(e)
+        for es in by_bone.values():
+            models = sorted(set(base(e['model']) for e in es))
+            if len(models) > 1:
+                notes.append('bolt-on: %s has %d candidate models (%s): none taken, choose with --bolt-ons'
+                             % (es[0]['bone'], len(models), ', '.join(models)))
+                continue
+            picked.append((es[0], es[0]['model']))
+    else:
+        want = [w.strip().lower() for w in select.split(',') if w.strip()]
+        seen = set()
+        for e in entries:
+            for path in (e['model'], e['alt']):
+                key = (base(path), _norm(e['bone'])) if path else None
+                if path and base(path) in want and key not in seen:
+                    seen.add(key)
+                    picked.append((e, path))
+        for w in want:
+            if w not in set(k[0] for k in seen):
+                notes.append('bolt-on: %s is not in the character data' % w)
+    meshes = []
+    for e, path in picked:
+        f = os.path.join(root, path + '.igz')
+        if not os.path.isfile(f):
+            notes.append('bolt-on: %s missing from the dump' % path)
+            continue
+        if any(abs(x) > 1e-3 for x in e['rot']):
+            notes.append('bolt-on: %s has a bolt-point rotation %s, which is not decoded: skipped'
+                         % (base(path), [round(x, 1) for x in e['rot']]))
+            continue
+        try:
+            part = read_actor(f)
+        except (MeshError, Exception) as ex:        # noqa: B014 - report, keep going
+            notes.append('bolt-on: %s unreadable (%r)' % (base(path), ex))
+            continue
+        for m in part['meshes']:
+            m['rigid'] = dict(e, file=os.path.basename(path))
+            m['mat_file'] = part['mat_file']
+            m['wts'] = m['idx'] = None
+            meshes.append(m)
+    return meshes, notes
+
+
+# --------------------------------------------------------------------------
 # materials / textures
 # --------------------------------------------------------------------------
 def resolve_textures(root, actor, out_dir):
-    """-> {material slot name: png path or None}; converts what it needs."""
+    """-> {material slot name: png path or None}; converts what it needs.
+
+    Bolt-on meshes bring their own material instance file, so resolve per file.
+    """
+    out, notes = {}, []
+    files = []
+    for m in actor['meshes']:
+        mf = m.get('mat_file', actor['mat_file'])
+        if mf not in files:
+            files.append(mf)
+    for mf in files:
+        slots = sorted(set(m['material'] for m in actor['meshes']
+                           if m.get('mat_file', actor['mat_file']) == mf and m['material'] not in out))
+        o, n = _resolve_textures(root, mf, slots, out_dir)
+        out.update(o)
+        notes += n
+    return out, notes
+
+
+def _resolve_textures(root, mat_file, slots, out_dir):
     import igz_texture
-    slots = sorted(set(m['material'] for m in actor['meshes']))
     out = dict((s, None) for s in slots)
-    if not actor['mat_file']:
+    if not mat_file:
         return out, []
-    mpath = os.path.join(root, 'materialInstances', actor['mat_file'] + '.igz')
+    mpath = os.path.join(root, 'materialInstances', mat_file + '.igz')
     if not os.path.isfile(mpath):
         print('   ! material instance missing: %s' % mpath)
         return out, []
@@ -304,7 +444,7 @@ class Glb(object):
             fh.write(struct.pack('<I4s', len(self.bin), b'BIN\0') + bytes(self.bin))
 
 
-def build(out_dir, igz_path, hka_path=None, root=None, fps=30.0, clip_filter=None):
+def build(out_dir, igz_path, hka_path=None, root=None, fps=30.0, clip_filter=None, bolt_ons='auto'):
     name = os.path.splitext(os.path.basename(igz_path))[0]
     root = root or find_root(igz_path)
     os.makedirs(out_dir, exist_ok=True)
@@ -312,6 +452,12 @@ def build(out_dir, igz_path, hka_path=None, root=None, fps=30.0, clip_filter=Non
     actor = read_actor(igz_path)
     if not actor['meshes']:
         raise SystemExit('%s: no readable meshes' % name)
+    bolt_meshes, bolt_notes = read_bolt_ons(root, name, bolt_ons)
+    # a bolt-on slot that shares a name with a body slot is a different material
+    taken = set(m['material'] for m in actor['meshes'])
+    for m in bolt_meshes:
+        if m['material'] in taken or not m['material']:
+            m['material'] = '%s_%s' % (os.path.splitext(m['rigid']['file'])[0], m['material'] or 'mat')
     if hka_path is None:
         hka_path = find_hka(root, igz_path)
     report['hka'] = hka_path
@@ -369,6 +515,29 @@ def build(out_dir, igz_path, hka_path=None, root=None, fps=30.0, clip_filter=Non
     report['bones'] = len(names)
     report['igz_bones'] = len(igz_named)
     report['igz_bones_missing_in_hka'] = missing
+
+    # ---- bolt-ons: bone-local static meshes -> model space, rigid on one bone
+    norm_joint = dict((_norm(n), i) for i, n in enumerate(names))
+    report['body_vertices'] = int(sum(len(m['pos']) for m in actor['meshes']))
+    report['body_triangles'] = int(sum(len(m['tris']) for m in actor['meshes']))
+    for m in bolt_meshes:
+        e = m['rigid']
+        j = norm_joint.get(_norm(e['bone']))
+        if j is None:
+            bolt_notes.append('bolt-on: %s: bone %s is not in the skeleton, skipped' % (e['file'], e['bone']))
+            continue
+        bolt_notes.append('bolt-on: %s on %s, %d verts, %d tris (scale %.2f, offset %s)' % (
+            e['file'], names[j], len(m['pos']), len(m['tris']), e['scale'],
+            [round(x, 2) for x in e['offset']]))
+        w = world[j]
+        rot = w[:3, :3]
+        local = m['pos'].astype(np.float64) * e['scale'] + np.array(e['offset'], np.float64)
+        m['pos'] = (local @ rot.T + w[:3, 3] / INCH).astype(np.float32)     # back to inches
+        if m['nrm'] is not None:
+            m['nrm'] = (m['nrm'].astype(np.float64) @ rot.T).astype(np.float32)
+        m['fixed_joint'] = j
+        actor['meshes'].append(m)
+    report['bolt_ons'] = [n for i, n in enumerate(bolt_notes) if n not in bolt_notes[:i]]
 
     # cross-check: IGZ inverse bind == inverse Havok reference world
     if skel is not None and actor['ibms'] is not None:
@@ -429,7 +598,12 @@ def build(out_dir, igz_path, hka_path=None, root=None, fps=30.0, clip_filter=Non
         lo, hi = np.minimum(lo, pos.min(axis=0)), np.maximum(hi, pos.max(axis=0))
         tris = m['tris']
         call = m['call']
-        if m['idx'] is not None and m['wts'] is not None and pal:
+        if 'fixed_joint' in m:
+            joints = np.full((n, 4), 0, np.int64)
+            joints[:, 0] = m['fixed_joint']
+            w = np.zeros((n, 4), np.float32)
+            w[:, 0] = 1.0
+        elif m['idx'] is not None and m['wts'] is not None and pal:
             if int(m['idx'].max()) >= max(1, call['pal_count']):
                 print('   ! mesh %d: blend index %d outside its %d-entry palette' % (
                     mi, int(m['idx'].max()), call['pal_count']))
@@ -536,7 +710,7 @@ def main():
     if len(argv) < 2:
         print(__doc__)
         return 2
-    opts = {'--hka': None, '--root': None, '--fps': '30', '--clips': None}
+    opts = {'--hka': None, '--root': None, '--fps': '30', '--clips': None, '--bolt-ons': 'auto'}
     pos = []
     i = 0
     while i < len(argv):
@@ -548,9 +722,16 @@ def main():
             i += 1
     out_dir = pos[0]
     for p in pos[1:]:
+        if opts['--bolt-ons'] == 'list':
+            nm = os.path.splitext(os.path.basename(p))[0]
+            for e in list_bolt_ons(opts['--root'] or find_root(p), nm):
+                print('%s: bone %-26s default %-34s alt %-34s scale %.2f offset %s rot %s' % (
+                    nm, e['bone'], os.path.basename(e['model'] or '-'), os.path.basename(e['alt'] or '-'),
+                    e['scale'], [round(x, 2) for x in e['offset']], [round(x, 1) for x in e['rot']]))
+            continue
         filt = [s.strip().lower() for s in opts['--clips'].split(',')] if opts['--clips'] else None
         rep = build(os.path.join(out_dir, os.path.splitext(os.path.basename(p))[0]) if len(pos) > 2 else out_dir,
-                    p, opts['--hka'], opts['--root'], float(opts['--fps']), filt)
+                    p, opts['--hka'], opts['--root'], float(opts['--fps']), filt, opts['--bolt-ons'])
         ok = [c for c in rep['clips'] if 'error' not in c]
         print('%s: %d verts, %d tris, %d bones (%s), %d clips (%d failed), bind diff %s' % (
             rep['name'], rep['vertices'], rep['triangles'], rep['bones'],
@@ -559,7 +740,7 @@ def main():
         print('   bbox (m, Z-up) %s .. %s' % (rep['bbox_min_m_zup'], rep['bbox_max_m_zup']))
         if rep['igz_bones_missing_in_hka']:
             print('   ! IGZ bones with no Havok bone: %s' % rep['igz_bones_missing_in_hka'])
-        for n in rep['materials']:
+        for n in rep['materials'] + rep.get('bolt_ons', []):
             print('   ' + n)
         print('   -> %s' % rep['glb'])
     return 0

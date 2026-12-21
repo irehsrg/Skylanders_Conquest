@@ -97,7 +97,7 @@ ASkylandersBuffCamp::ASkylandersBuffCamp()
 	AttackCooldown = 1.5f;
 	AttackTimer = 0.0f;
 	AggroTarget = nullptr;
-	MoveSpeed = 200.0f;
+	MoveSpeed = 170.0f;
 
 	// Cached widget refs
 	bHealthBarInitialized = false;
