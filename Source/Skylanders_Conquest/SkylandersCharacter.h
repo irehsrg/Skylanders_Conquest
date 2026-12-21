@@ -831,6 +831,8 @@ protected:
 	UStaticMeshComponent* AttachAbilityProp(const TCHAR* MeshPath, float Size, const FVector& RelativeLocation,
 		const FRotator& RelativeRotation, bool bOnFloor);
 
+	void StopMachineGunAnim();
+
 	// The golden machine gun he sets down for ability 3
 	UPROPERTY()
 	UStaticMeshComponent* MachineGunProp = nullptr;

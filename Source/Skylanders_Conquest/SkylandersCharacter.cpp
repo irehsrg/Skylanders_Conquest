@@ -938,8 +938,22 @@ void ASkylandersCharacter::TickMachineGun(float DeltaTime)
 			bMachineGunActive = false;
 			MachineGunRemainingTime = 0.0f;
 			GetCharacterMovement()->MaxWalkSpeed = BaseMaxWalkSpeed;
-			PlayAnimOnSlot(MachineGunEndAnim, 1.0f);
+			StopMachineGunAnim();
 			UE_LOG(LogTemp, Log, TEXT("Golden Machine Gun ended!"));
+		}
+	}
+}
+
+// Ends the machine gun pose by blending back to locomotion. The clip the
+// Blueprint has as MachineGunEndAnim (driving_or_machinegun_firing) is authored
+// a quarter turn off from his other clips, so playing it spun him to the left.
+void ASkylandersCharacter::StopMachineGunAnim()
+{
+	if (UAnimInstance* AnimInst = GetMesh()->GetAnimInstance())
+	{
+		if (!Cast<USkylandersSimpleAnimInstance>(AnimInst))
+		{
+			AnimInst->Montage_Stop(0.25f, nullptr);
 		}
 	}
 }

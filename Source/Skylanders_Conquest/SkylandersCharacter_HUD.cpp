@@ -677,7 +677,7 @@ void ASkylandersCharacter::UseAbility3()
 		bMachineGunActive = false;
 		MachineGunRemainingTime = 0.0f;
 		GetCharacterMovement()->MaxWalkSpeed = BaseMaxWalkSpeed;
-		PlayAnimOnSlot(MachineGunEndAnim, 1.0f);
+		StopMachineGunAnim();
 		UE_LOG(LogTemp, Log, TEXT("Golden Machine Gun cancelled!"));
 		return;
 	}
@@ -702,11 +702,11 @@ void ASkylandersCharacter::UseAbility3()
 
 		// His tripod machine gun, set down in front of him for the duration
 		// (TickMachineGun hides it again). The model's barrels point along its
-		// own +Y, hence the quarter turn.
+		// own +Y and it is stored legs-up, hence the quarter turn and the flip.
 		if (!MachineGunProp)
 		{
 			MachineGunProp = AttachAbilityProp(TEXT("/Game/VFX/Props/TriggerHappy/SM_SuperMachineGun.SM_SuperMachineGun"),
-				105.0f, FVector(62.0f, 0.0f, 0.0f), FRotator(0.0f, -90.0f, 0.0f), true);
+				105.0f, FVector(62.0f, 0.0f, 0.0f), FRotator(0.0f, 90.0f, 180.0f), true);
 		}
 
 		PlayAnimOnSlot(MachineGunStartAnim, 1.0f);

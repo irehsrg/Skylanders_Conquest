@@ -558,7 +558,8 @@ UStaticMeshComponent* ASkylandersCharacter::AttachAbilityProp(const TCHAR* MeshP
 	FVector Location = RelativeLocation;
 	if (bOnFloor)
 	{
-		const float Underside = (Bounds.Origin.Z - Bounds.BoxExtent.Z) * Scale;
+		// Lowest point of the model once turned the way it will be shown
+		const float Underside = Bounds.GetBox().TransformBy(FTransform(RelativeRotation)).Min.Z * Scale;
 		Location.Z = -GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - Underside;
 	}
 	Prop->SetRelativeLocationAndRotation(Location, RelativeRotation);
